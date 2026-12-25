@@ -5,7 +5,7 @@ Successor of my old project fintrust-search (failed because heuristic labels lea
 
 **Hardware:** Apple Silicon Mac, 16 GB RAM, no CUDA. PyTorch runs on CPU locally (MPS does not work with our PyTorch on macOS 14). GPU steps run on Kaggle.
 
-**Stack:** Python 3.11, bm25s, sentence-transformers, numpy, lightgbm, ranx (or pytrec_eval), ir_datasets, fastapi, pytest, ruff. No Java, no MLflow, no FAISS.
+**Stack:** Python 3.11, bm25s, sentence-transformers, numpy, pystemmer, lightgbm, ranx (or pytrec_eval), ir_datasets, fastapi, pytest, ruff. No Java, no MLflow, no FAISS.
 
 ## Hard rules
 
@@ -34,7 +34,7 @@ Successor of my old project fintrust-search (failed because heuristic labels lea
 - `src/finrank/`: library code, one module per stage
 - `tests/`: pytest tests, toy data only
 - `scripts/`: command-line entry points
-- `kaggle/`: GPU notebooks, run by the user on Kaggle
+- `kaggle/`: GPU notebooks, run by the user on Kaggle. Edit the `.py`, commit, then run `scripts/build_notebook.py` to make the `.ipynb`
 - `artifacts/`: imported embeddings (not in git)
 - `runs/`: `<system>.trec` + `<system>.json`
 - `reports/`: metric tables and analysis generated from runs

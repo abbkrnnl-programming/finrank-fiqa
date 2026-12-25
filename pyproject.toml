@@ -5,6 +5,7 @@ description = "Hybrid retrieval + learning-to-rank on BEIR FiQA-2018 with honest
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "bm25s",
+    "pystemmer",
     "sentence-transformers",
     "numpy",
     "lightgbm",
@@ -32,3 +33,6 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "ANN"]
+
+[tool.ruff.lint.per-file-ignores]
+"kaggle/*.py" = ["E402"]  # notebook cells import after installing packages

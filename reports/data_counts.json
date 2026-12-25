@@ -1,0 +1,12 @@
+{
+  "documents": 57600,
+  "train_queries": 5500,
+  "train_qrels": 14166,
+  "train_qrels_to_empty_documents": 35,
+  "dev_queries": 500,
+  "dev_qrels": 1238,
+  "dev_qrels_to_empty_documents": 2,
+  "test_queries": 648,
+  "test_qrels": 1706,
+  "test_qrels_to_empty_documents": 1
+}

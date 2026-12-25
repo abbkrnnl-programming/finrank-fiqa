@@ -10,6 +10,13 @@ from finrank.kaggle_import import ImportCheckError, import_embeddings
 
 DIM = 8
 CORPUS = {f"d{i}": str(i) for i in range(60)}
+CONFIG = {
+    "model": "toy",
+    "model_revision": "r1",
+    "max_seq_length": 16,
+    "doc_prefix": "",
+    "dim": DIM,
+}
 
 
 def toy_vectors() -> np.ndarray:
@@ -17,19 +24,16 @@ def toy_vectors() -> np.ndarray:
     return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
 
 
-def toy_encode(config: dict[str, Any], texts: list[str]) -> np.ndarray:
+def toy_corpus(folder: Path) -> dict[str, str]:
+    return CORPUS
+
+
+def toy_encode(folder: Path, texts: list[str]) -> np.ndarray:
     return toy_vectors()[[int(text) for text in texts]]
 
 
 def toy_meta() -> dict[str, Any]:
-    config = {
-        "model": "toy",
-        "model_revision": "r1",
-        "max_seq_length": 16,
-        "doc_prefix": "",
-        "dim": DIM,
-    }
-    return {"config": config, "git_hash": "a" * 40, "seed": 0, "gpu": "toy", "timing": {}}
+    return {"config": dict(CONFIG), "git_hash": "a" * 40, "seed": 0, "gpu": "toy", "timing": {}}
 
 
 def write_zip(
@@ -52,7 +56,7 @@ def write_zip(
 
 def test_valid_zip_is_imported(tmp_path: Path) -> None:
     target = tmp_path / "artifacts" / "toy"
-    assert import_embeddings(write_zip(tmp_path), target, CORPUS, toy_encode) > 0.999
+    assert import_embeddings(write_zip(tmp_path), target, CONFIG, toy_corpus, toy_encode) > 0.999
     np.testing.assert_array_equal(np.load(target / "embeddings.npy"), toy_vectors())
     assert sorted(p.name for p in target.iterdir()) == ["embeddings.npy", "ids.json", "meta.json"]
 
@@ -63,10 +67,13 @@ def with_nan() -> np.ndarray:
     return vectors
 
 
-def wrong_dim_meta() -> dict[str, Any]:
-    meta = toy_meta()
-    meta["config"]["dim"] = DIM + 1
-    return meta
+def narrow() -> np.ndarray:
+    vectors = toy_vectors()[:, :4]
+    return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
+
+
+def other_model_meta() -> dict[str, Any]:
+    return toy_meta() | {"config": CONFIG | {"model": "other"}}
 
 
 @pytest.mark.parametrize(
@@ -79,10 +86,13 @@ def wrong_dim_meta() -> dict[str, Any]:
         ({"vectors": toy_vectors() * 2}, "not normalized"),
         ({"vectors": toy_vectors().astype(np.float64)}, "float32"),
         ({"vectors": toy_vectors()[::-1]}, "lowest cosine"),
-        ({"meta": wrong_dim_meta()}, "vector size"),
+        ({"vectors": narrow()}, "vector size"),
+        ({"meta": other_model_meta()}, "this project expects"),
         ({"meta": toy_meta() | {"git_hash": "unknown"}}, "git_hash"),
         ({"meta": {"config": {}}}, "missing"),
-        ({"extra": "../evil.txt"}, "expected"),
+        ({"extra": "../evil.txt"}, "unexpected file"),
+        ({"extra": "model/../../evil.txt"}, "unexpected file"),
+        ({"extra": "model/weights.pkl"}, "unexpected file"),
     ],
 )
 def test_bad_zip_is_rejected_and_copies_nothing(
@@ -90,18 +100,25 @@ def test_bad_zip_is_rejected_and_copies_nothing(
 ) -> None:
     target = tmp_path / "artifacts" / "toy"
     with pytest.raises(ImportCheckError, match=message):
-        import_embeddings(write_zip(tmp_path, **changes), target, CORPUS, toy_encode)
+        import_embeddings(write_zip(tmp_path, **changes), target, CONFIG, toy_corpus, toy_encode)
     assert not target.parent.exists()
 
 
 def test_existing_target_is_not_overwritten(tmp_path: Path) -> None:
     with pytest.raises(ImportCheckError, match="already exists"):
-        import_embeddings(write_zip(tmp_path), tmp_path, CORPUS, toy_encode)
+        import_embeddings(write_zip(tmp_path), tmp_path, CONFIG, toy_corpus, toy_encode)
 
 
 def test_wrong_local_model_size_is_rejected(tmp_path: Path) -> None:
-    def small_encode(config: dict[str, Any], texts: list[str]) -> np.ndarray:
-        return toy_encode(config, texts)[:, :4]
+    def small_encode(folder: Path, texts: list[str]) -> np.ndarray:
+        return toy_encode(folder, texts)[:, :4]
 
     with pytest.raises(ImportCheckError, match="local model gives"):
-        import_embeddings(write_zip(tmp_path), tmp_path / "out", CORPUS, small_encode)
+        import_embeddings(write_zip(tmp_path), tmp_path / "out", CONFIG, toy_corpus, small_encode)
+
+
+def test_packed_model_is_imported_too(tmp_path: Path) -> None:
+    target = tmp_path / "out"
+    path = write_zip(tmp_path, extra="model/1_Pooling/config.json")
+    import_embeddings(path, target, CONFIG, toy_corpus, toy_encode)
+    assert (target / "model" / "1_Pooling" / "config.json").exists()
