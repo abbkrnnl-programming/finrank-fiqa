@@ -41,3 +41,47 @@ Plain-language log of what was built and why. One section per task.
 **Results.** None yet: no real embeddings have been imported.
 
 **Pitfall.** GPU and CPU round floating-point numbers differently, so vectors never match bit for bit. That is why the check is cosine > 0.999 and not exact equality.
+
+## 3. Task 1A: data, metrics, BM25, dense search code
+
+**What.** Data loading with a guard on the test labels, our own metrics and statistics, BM25 tuned on dev, exact dense search, and a Kaggle notebook that encodes the corpus. Dense results come after the notebook has been run.
+
+**The data** (`reports/data_counts.json`). 57,600 documents after dropping 38 empty ones. Train has 5,500 queries, dev 500 and test 648 (1,706 labels). No query appears in two splits. A few labels point to empty documents (35 in train, 2 in dev, 1 in test). We keep them, so no system can find those documents and scores stay slightly conservative.
+
+**BM25.** A keyword scoring formula. A document scores high if it contains the query's words, especially rare ones:
+
+`score(q, d) = sum over query words t of idf(t) * tf / (tf + k1 * (1 - b + b * len(d) / avg_len))`
+
+- `tf` is how often the word occurs in the document, and `idf` is larger for rare words.
+- `k1` controls saturation: how quickly extra repetitions stop helping. The 10th "dividend" should add less than the 2nd.
+- `b` controls length normalization: 0 ignores length, 1 fully penalizes long documents, which contain more words just by being long.
+- Words are stemmed ("dividends" and "dividend" match) and common words are removed. BM25 without stemming would be an unfairly weak baseline.
+
+**nDCG@10.** Measures whether relevant documents are near the top. Each relevant document at rank `i` adds `1 / log2(i + 1)`, so rank 1 counts more than rank 10. The sum is divided by the best possible sum, so 1.0 is a perfect ranking. Recall@100 asks how many relevant documents are in the top 100 at all, which limits any later reranker. MRR@10 looks only at the first relevant document.
+
+**Results on dev** (`reports/bm25_tuning.json`, `runs/bm25_dev.trec`). The best of 80 settings is k1 = 0.9, b = 0.7:
+
+| Metric | Dev | 95% interval |
+|---|---|---|
+| nDCG@10 | 0.269 | 0.239 to 0.300 |
+| Recall@100 | 0.537 | 0.501 to 0.574 |
+| MRR@10 | 0.328 | 0.291 to 0.365 |
+
+- The runner-up (k1 = 0.7, b = 0.8) scores 0.2689 against 0.2693. That gap is tiny compared with the interval, so many settings are about equally good. Do not claim that 0.9 / 0.7 is "the" right answer.
+- Very low `b` is clearly worse (0.232 for the worst setting), so length normalization matters here.
+- Recall@100 means that BM25 misses almost half of the relevant documents. Financial questions and answers often use different words, which is the reason to add dense retrieval.
+
+**Why dev and test are separate.** We picked the best of 80 settings on dev, so its dev score is partly luck and slightly too optimistic. Test queries played no part in that choice, so they give a fair estimate, but only if we look once. `load_qrels("test")` therefore raises an error unless `scripts/eval_test.py` is the running program and makes the call itself. Python cannot stop someone determined; the guard prevents accidents.
+
+**Statistics.**
+
+- *Bootstrap interval:* draw the queries again with replacement 10,000 times and take the middle 95% of the means. It shows how much the score depends on which queries we happened to have.
+- *Paired randomization test:* if two systems were equally good, swapping their scores on a query would not matter. Randomly flip the sign of each per-query difference and count how often the mean is at least as large as observed. `p = (count + 1) / (resamples + 1)`.
+- *Holm correction:* with many comparisons, some look significant by chance. Sort the p-values and multiply the smallest by m, the next by m - 1, and so on.
+
+**Pitfalls.**
+
+- bge models want a prefix on queries but not on documents. Forgetting it gives no error, only worse results, so a test checks it.
+- `argpartition` returns the top k in arbitrary order. They must still be sorted.
+- The notebook is self-contained, so it copies settings from the project, and copies can drift apart. A test compares them, and the import rejects a zip made with other settings.
+- Interval and test use random numbers. A fixed seed makes them reproducible.

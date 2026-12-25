@@ -1,0 +1,20 @@
+{
+  "system": "bm25_dev",
+  "config": {
+    "k1": 0.9,
+    "b": 0.7,
+    "variant": "lucene",
+    "stopwords": "en",
+    "stemmer": "english",
+    "depth": 100,
+    "split": "dev"
+  },
+  "seed": null,
+  "timing": {
+    "tuning_seconds": 46.40408212500006,
+    "index_seconds": 2.600825666000219,
+    "search_seconds": 0.27536208399988027
+  },
+  "git_hash": "2c6d94a9a83b421913ed6c9e96525c9b3f425ef0",
+  "code_modified": false
+}
