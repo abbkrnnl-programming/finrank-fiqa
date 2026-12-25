@@ -1,0 +1,49 @@
+{
+  "system": "bge-small",
+  "config": {
+    "model": "BAAI/bge-small-en-v1.5",
+    "model_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "max_seq_length": 512,
+    "doc_prefix": "",
+    "dim": 384,
+    "query_prefix": "Represent this sentence for searching relevant passages: ",
+    "depth": 100
+  },
+  "queries": 648,
+  "metrics": {
+    "ndcg@10": 0.40347442843300146,
+    "recall@100": 0.6962876758015647,
+    "mrr@10": 0.48786130707427
+  },
+  "ci95": {
+    "ndcg@10": [
+      0.3748858215737286,
+      0.432073127048156
+    ],
+    "recall@100": [
+      0.6679438388900195,
+      0.7244872466139827
+    ],
+    "mrr@10": [
+      0.45313658938369583,
+      0.5214734286204193
+    ]
+  },
+  "latency": {
+    "p50_ms": 10.261833499498607,
+    "p95_ms": 11.564128949885344
+  },
+  "index_mb": 88.4736,
+  "machine": {
+    "cpu": "Apple M2",
+    "macos": "27.3.1",
+    "device": "cpu"
+  },
+  "git_hash": "fa488a16a73dd89e27130760198c20751df40e37",
+  "code_modified": false,
+  "harness_check": {
+    "published_ndcg@10": 0.403,
+    "difference": 0.0004744284330014392,
+    "within_tolerance": true
+  }
+}

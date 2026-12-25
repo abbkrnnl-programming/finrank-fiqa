@@ -20,6 +20,7 @@ Successor of my old project fintrust-search (failed because heuristic labels lea
 
 - **Who runs what.** Claude writes all code and runs everything light on this Mac. The user runs the GPU steps (corpus encoding, cross-encoder scoring) on Kaggle.
 - **Dense search** is exact NumPy search: normalized float32 vectors, dot product, `argpartition`, then sort. This replaces FAISS everywhere.
+- **BM25 baseline** for all later stages is the dev-tuned one (k1 = 0.9, b = 0.7, from `reports/bm25_tuning.json`), whatever its TEST score is.
 - **LightGBM runs in its own process** and reads features saved to disk. Never import it together with PyTorch: their OpenMP copies crash or hang.
 - **Kaggle notebooks** live in `kaggle/`, are self-contained and work with "Run All". Each one must:
   - pin package versions and download the data itself;

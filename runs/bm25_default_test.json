@@ -1,0 +1,19 @@
+{
+  "system": "bm25_default_test",
+  "config": {
+    "k1": 0.9,
+    "b": 0.4,
+    "variant": "lucene",
+    "stopwords": "en",
+    "stemmer": "english",
+    "depth": 100,
+    "split": "test"
+  },
+  "seed": null,
+  "timing": {
+    "p50_ms": 3.253041499192477,
+    "p95_ms": 3.903362500568619
+  },
+  "git_hash": "fa488a16a73dd89e27130760198c20751df40e37",
+  "code_modified": false
+}

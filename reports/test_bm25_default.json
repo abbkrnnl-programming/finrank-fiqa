@@ -1,0 +1,48 @@
+{
+  "system": "bm25_default",
+  "config": {
+    "k1": 0.9,
+    "b": 0.4,
+    "variant": "lucene",
+    "stopwords": "en",
+    "stemmer": "english",
+    "depth": 100
+  },
+  "queries": 648,
+  "metrics": {
+    "ndcg@10": 0.23804682496927793,
+    "recall@100": 0.5382147387934425,
+    "mrr@10": 0.29882299627669995
+  },
+  "ci95": {
+    "ndcg@10": [
+      0.21447312250509776,
+      0.26264915217006046
+    ],
+    "recall@100": [
+      0.5077019492210464,
+      0.5693379612071742
+    ],
+    "mrr@10": [
+      0.26839907284930437,
+      0.3302275315990593
+    ]
+  },
+  "latency": {
+    "p50_ms": 3.253041499192477,
+    "p95_ms": 3.903362500568619
+  },
+  "index_mb": 30.478258,
+  "machine": {
+    "cpu": "Apple M2",
+    "macos": "27.3.1",
+    "device": "cpu"
+  },
+  "git_hash": "fa488a16a73dd89e27130760198c20751df40e37",
+  "code_modified": false,
+  "harness_check": {
+    "published_ndcg@10": 0.236,
+    "difference": 0.0020468249692779383,
+    "within_tolerance": true
+  }
+}

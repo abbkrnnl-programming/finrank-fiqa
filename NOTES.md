@@ -85,3 +85,53 @@ Plain-language log of what was built and why. One section per task.
 - `argpartition` returns the top k in arbitrary order. They must still be sorted.
 - The notebook is self-contained, so it copies settings from the project, and copies can drift apart. A test compares them, and the import rejects a zip made with other settings.
 - Interval and test use random numbers. A fixed seed makes them reproducible.
+
+## 4. Task 1B: dense retrieval results and the first test evaluation
+
+**What.** The Kaggle embeddings passed every import check (57,600 vectors, 50 re-encoded documents matched). We compared bge-small with tuned BM25 on dev, then evaluated three systems, chosen in advance, once on test.
+
+**Dense retrieval.** A neural model turns each text into a vector of 384 numbers, so that texts with similar meaning point in similar directions. The score is the dot product of query and document vectors, which equals cosine similarity because all vectors have length 1. It can match "Is it smart to pay off my house early?" with a text about mortgages that shares no words with it.
+
+**Dev results** (`reports/dev_comparison.json`, 500 queries).
+
+| System | nDCG@10 (95% CI) | Recall@100 | MRR@10 |
+|---|---|---|---|
+| BM25 tuned | 0.269 (0.239 to 0.300) | 0.537 | 0.328 |
+| bge-small | 0.409 (0.377 to 0.442) | 0.713 | 0.488 |
+
+The paired randomization test gives p = 0.0003 after Holm correction for all three metrics. Not one of the 10,000 random sign flips gave a difference as large as the real one, so this is the smallest p-value the test can report. BM25 had an advantage here, since it was tuned on these queries, and still lost clearly.
+
+**Test results** (`reports/test_<system>.json`, 648 queries, evaluated once).
+
+| System | nDCG@10 (95% CI) | Recall@100 | MRR@10 | p50 / p95 latency | Index |
+|---|---|---|---|---|---|
+| BM25 default (k1 = 0.9, b = 0.4) | 0.238 (0.214 to 0.263) | 0.538 | 0.299 | 3.3 / 3.9 ms | 30.5 MB |
+| BM25 tuned (k1 = 0.9, b = 0.7) | 0.252 (0.228 to 0.277) | 0.548 | 0.311 | 3.3 / 3.7 ms | 30.5 MB |
+| bge-small | 0.403 (0.375 to 0.432) | 0.696 | 0.488 | 10.3 / 11.6 ms | 88.5 MB |
+
+**What the results mean.**
+
+- Meaning-based search beats keyword search clearly on this dataset. The cost is about three times the latency, and a larger index plus a 133 MB model.
+- Tuning gave BM25 a small gain on test. The two intervals overlap a lot, and we did not run a paired test for this pair, so do not call the gain significant.
+- Tuned BM25 scores lower on test (0.252) than on dev (0.269). That fits picking the best of 80 settings on dev, but the test queries may also simply be harder. bge-small, which was not tuned, also dropped slightly.
+- bge-small still misses about 30% of the relevant documents in its top 100. If BM25 finds some of those, combining both can help. That is the next question.
+
+**Harness check.** Before trusting our own numbers, we compare known systems with published test scores (tolerance 0.015):
+
+| System | Ours | Published | Difference |
+|---|---|---|---|
+| BM25 default | 0.238 | 0.236 | +0.002 |
+| bge-small | 0.403 | 0.403 | +0.0005 |
+
+Both pass, so data loading, prefixes, search and metrics very likely work. The BM25 match is weaker evidence: our tokenizer, stopwords and stemmer may differ from the published setup, so small effects could cancel out.
+
+**Key formula.** The p-th percentile latency is the time that p% of queries stay under. p50 is the typical query, p95 the slow ones that users notice. Averages hide slow queries.
+
+**How the test set is protected.** `scripts/eval_test.py` produces all rankings first and loads labels last. It refuses to run with uncommitted code and never evaluates a system that already has a test report.
+
+**Pitfalls.**
+
+- Latency was measured one query at a time after 20 warm-up queries, on an Apple M2 CPU. Batching would look faster but does not reflect a user waiting for one answer. For dense search it includes encoding the query.
+- The laptop was on battery with other apps open, so treat the latencies as approximate.
+- Index size means different things: BM25 is its saved index with vocabulary, dense is only the vectors. Neither includes the document texts.
+- The published scores are a check, not a target. Changing settings to get closer to them would be tuning on test.
