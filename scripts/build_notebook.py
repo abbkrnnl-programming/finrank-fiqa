@@ -10,13 +10,25 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from finrank import rerank
+from finrank.data import load_corpus, load_queries
 from finrank.runs import ROOT, git_state
 
 PLACEHOLDER = "__GIT_HASH__"
+INPUTS_PLACEHOLDER = "__INPUTS__"  # only in notebooks that score pairs
 
 
-def build(source: str, git_hash: str) -> dict[str, Any]:
+def reranker_inputs() -> str:
+    name, run = rerank.first_stage_run()
+    queries = load_queries("dev") | load_queries("test")
+    return rerank.pack(rerank.make_inputs(name, run, queries, load_corpus()))
+
+
+def build(source: str, git_hash: str, inputs: str = "") -> dict[str, Any]:
     """Cells start with '# %%' (code) or '# %% [markdown]' (text)."""
+    if (INPUTS_PLACEHOLDER in source) != bool(inputs):
+        raise ValueError(f"{INPUTS_PLACEHOLDER} and inputs must be given together")
+    source = source.replace(INPUTS_PLACEHOLDER, inputs)
     if source.count(PLACEHOLDER) != 1:
         raise ValueError(f"expected {PLACEHOLDER} exactly once")
     parts = re.split(r"^# %%(.*)\n", source.replace(PLACEHOLDER, git_hash), flags=re.MULTILINE)
@@ -41,12 +53,16 @@ def build(source: str, git_hash: str) -> dict[str, Any]:
 
 def main() -> None:
     path = Path(sys.argv[1]).resolve()
-    changed = subprocess.check_output(["git", "status", "--porcelain", "--", path], cwd=ROOT)
+    changed = subprocess.check_output(
+        ["git", "status", "--porcelain", "--", path, "runs", "reports"], cwd=ROOT
+    )
     state = git_state()
     if changed or state["code_modified"]:
-        sys.exit("Commit your code first, so the git hash describes what the notebook runs.")
+        sys.exit("Commit code, runs and reports first, so the git hash describes the notebook.")
     output = path.with_suffix(".ipynb")
-    output.write_text(json.dumps(build(path.read_text(), state["git_hash"]), indent=1) + "\n")
+    source = path.read_text()
+    inputs = reranker_inputs() if INPUTS_PLACEHOLDER in source else ""
+    output.write_text(json.dumps(build(source, state["git_hash"], inputs), indent=1) + "\n")
     print(f"Wrote {output.relative_to(ROOT)} for commit {state['git_hash']}")
 
 

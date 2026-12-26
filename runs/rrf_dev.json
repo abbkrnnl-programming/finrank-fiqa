@@ -1,0 +1,33 @@
+{
+  "system": "rrf_dev",
+  "config": {
+    "fusion": "rrf",
+    "rrf_k": 60,
+    "bm25": {
+      "k1": 0.9,
+      "b": 0.7,
+      "variant": "lucene",
+      "stopwords": "en",
+      "stemmer": "english",
+      "depth": 100,
+      "split": "dev"
+    },
+    "dense": {
+      "model": "BAAI/bge-small-en-v1.5",
+      "model_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+      "max_seq_length": 512,
+      "doc_prefix": "",
+      "dim": 384,
+      "query_prefix": "Represent this sentence for searching relevant passages: "
+    },
+    "depth": 100,
+    "split": "dev"
+  },
+  "seed": null,
+  "timing": {
+    "p50_ms": 16.087062998849433,
+    "p95_ms": 17.845337799735717
+  },
+  "git_hash": "011732cf52d73638d8d4839849e53a4c99e92ac5",
+  "code_modified": false
+}

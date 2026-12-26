@@ -135,3 +135,52 @@ Both pass, so data loading, prefixes, search and metrics very likely work. The B
 - The laptop was on battery with other apps open, so treat the latencies as approximate.
 - Index size means different things: BM25 is its saved index with vocabulary, dense is only the vectors. Neither includes the document texts.
 - The published scores are a check, not a target. Changing settings to get closer to them would be tuning on test.
+
+## 5. Task 2A: fusion, first stage, and the reranking notebook
+
+**What.** We combined BM25 and bge-small in two ways, compared them on dev, chose the first stage, and wrote a Kaggle notebook that scores its top 100 with two cross-encoders. Reranking results come after the notebook has been run.
+
+**Candidates.** For each query we take the union of both top-100 lists (178 documents on average) and compute both real scores for every document in it. A common shortcut gives a document 0 when one system did not return it. That is wrong: "ranked 101st" is very different from "scored 0".
+
+**Key formulas.**
+
+- *RRF (reciprocal rank fusion):* `score(d) = 1 / (60 + rank_bm25(d)) + 1 / (60 + rank_dense(d))`. It uses only ranks, so the different score scales do not matter and nothing needs tuning. The price: both systems get equal weight, however good they are.
+- *Convex fusion:* `score(d) = alpha * z(dense) + (1 - alpha) * z(bm25)` with `z(x) = (x - mean) / standard deviation`, computed per query over the candidates. BM25 scores are unbounded and cosines are at most 1, so they must be brought to one scale first. `alpha` says how much we trust dense search.
+
+**Dev results** (`reports/fusion_dev.json`, 500 queries; p-values against dense alone, Holm-corrected over all 9 tests).
+
+| System | nDCG@10 (95% CI) | p | Recall@100 | p | MRR@10 | p |
+|---|---|---|---|---|---|---|
+| BM25 tuned | 0.269 (0.239 to 0.300) | 0.0009 | 0.537 | 0.0009 | 0.328 | 0.0009 |
+| bge-small (dense) | 0.409 (0.377 to 0.442) | | 0.713 | | 0.488 | |
+| RRF, k = 60 | 0.381 (0.349 to 0.414) | 0.049 | 0.700 | 0.21 | 0.462 | 0.21 |
+| Convex, alpha = 0.75 | 0.427 (0.394 to 0.460) | 0.053 | 0.719 | 0.41 | 0.510 | 0.12 |
+
+**What the results mean.**
+
+- RRF makes dense search *worse*. BM25 is much weaker here, and equal weight lets its mistakes push good documents down. "Always use RRF" is not a safe rule.
+- Convex fusion scores a little higher than dense alone, but this is not significant after correction. Its raw p-value for nDCG@10 is 0.011, and even that is optimistic, because alpha was picked on the same 500 queries. So: fusion did not clearly beat dense.
+- The alpha curve (`reports/fusion_alpha_dev.json`) rises until 0.75 and is nearly flat from 0.70 to 0.90, so the exact value does not matter much. At alpha = 0 and 1 it gives exactly the BM25 and dense scores, which is a good check of the code.
+- Even the whole union contains only 74.0% of the relevant documents, against 71.3% in dense's top 100. BM25 finds few relevant documents that dense misses.
+
+**Choice of first stage: dense alone.** The rule was written into `scripts/compare_fusion.py` before any fusion score was seen: take the system with the highest Recall@100, but only if it beats dense significantly. A reranker reorders what it gets and cannot add documents, so recall matters most at this stage. Convex gains 0.006 recall with p = 0.41, so the simpler system wins. BM25 is not useless: its score can still become a feature for learning-to-rank.
+
+Dense's top 100 for dev and test were already saved in `runs/bge-small_dev.trec` and `runs/bge-small_test.trec`, so the notebook uses those files. Test labels were not touched.
+
+**Bi-encoder and cross-encoder.** bge-small is a bi-encoder: it encodes query and document separately, so document vectors can be computed in advance and search is fast. A cross-encoder reads query and document *together*, so it can compare their words directly. That is usually more accurate, but nothing can be precomputed. Hence two stages: a fast search over everything, then a slow model on 100 documents.
+
+**The notebook** (`kaggle/02_rerank.ipynb`). 1,148 queries x 100 documents = 114,800 pairs, scored by MiniLM (small and fast) and bge-reranker-v2-m3 (2.3 GB).
+
+- The pairs are packed inside the notebook, so there is nothing to upload.
+- No labels: the official `fiqa.zip` contains them, so the notebook downloads a copy that has only documents and queries. Checksums prove the texts are identical to ours.
+- It saves raw scores (logits). A sigmoid would squash very good and good documents to almost the same number.
+- The import compares ids, shapes and settings, rejects NaN, and re-scores 50 pairs per model on this Mac. The largest allowed difference is 0.01. We use float32 on the GPU, because half precision is faster but less exact.
+
+**Pitfalls.**
+
+- Several documents can have the same BM25 score, above all 0. They share a rank in RRF. Otherwise the document id would decide who is ahead.
+- Choosing alpha and testing on the same queries favours fusion. It still did not pass.
+- A model's default output may be a sigmoid or a raw score, depending on its config. We set it explicitly.
+- Texts longer than 512 tokens are cut, so the end of long answers is not seen.
+- The 2.3 GB model download stalled silently halfway. Restarting it over plain HTTPS (`HF_HUB_DISABLE_XET=1`) worked. Checking the bytes on disk showed the stall; the progress bar did not.
+- The notebook was rehearsed on the Mac's CPU with 40 pairs per model, including an interruption, a resume and the import checks. The GPU itself is only tested by the 100-item check on Kaggle.

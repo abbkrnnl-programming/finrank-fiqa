@@ -1,11 +1,16 @@
-"""Validate a Kaggle embeddings zip before it enters the project.
+"""Validate a Kaggle zip before it enters the project.
 
-The zip holds:
+An embeddings zip holds:
   embeddings.npy  float32, shape (documents, dim), each row of length 1
   ids.json        document ids, in the same order as the rows
   meta.json       config, git_hash, seed, gpu, timing
   fiqa.zip        the raw dataset (optional)
   model/          the model files (optional)
+
+A reranker zip holds:
+  scores_<reranker>.npy  float32, shape (queries, depth), one file per reranker
+  pairs.json             the scored query and document ids, as sent to Kaggle
+  meta.json              as above
 """
 
 import json
@@ -13,7 +18,8 @@ import re
 import shutil
 import tempfile
 import zipfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -24,10 +30,13 @@ META_KEYS = ("config", "git_hash", "seed", "gpu", "timing")
 MODEL_FILE_TYPES = (".json", ".txt", ".safetensors")  # no formats that can run code
 SAMPLE_SIZE = 50
 MIN_COSINE = 0.999
+MAX_SCORE_DIFFERENCE = 0.01  # raw reranker scores spread over many units
 
 # Both get the folder with the unpacked zip, so they can use the packed dataset and model.
 CorpusLoader = Callable[[Path], dict[str, str]]
 Encoder = Callable[[Path, list[str]], np.ndarray]
+# Reranker name and (query, document) texts -> scores.
+PairScorer = Callable[[str, list[tuple[str, str]]], np.ndarray]
 
 
 class ImportCheckError(ValueError):
@@ -94,6 +103,46 @@ def check_reencoded(
     return lowest
 
 
+def check_scores(name: str, scores: np.ndarray, shape: tuple[int, int]) -> None:
+    require(scores.dtype == np.float32, f"{name}: expected float32, got {scores.dtype}")
+    require(scores.shape == shape, f"{name}: row counts differ: {scores.shape}, expected {shape}")
+    require(bool(np.isfinite(scores).all()), f"{name}: scores contain NaN or infinity")
+
+
+def check_rescored(
+    name: str, scores: np.ndarray, pairs: list[tuple[str, str]], score: PairScorer, seed: int = 0
+) -> float:
+    """Score a random sample of pairs locally and return the largest difference."""
+    size = min(SAMPLE_SIZE, len(pairs))
+    sample = np.random.default_rng(seed).choice(len(pairs), size=size, replace=False)
+    local = score(name, [pairs[i] for i in sample])
+    require(local.shape == (size,), f"{name}: local model gives shape {local.shape}")
+    largest = float(np.abs(local - scores.reshape(-1)[sample]).max())
+    require(
+        largest < MAX_SCORE_DIFFERENCE,
+        f"{name}: largest difference is {largest:.6f}, must be < {MAX_SCORE_DIFFERENCE}",
+    )
+    return largest
+
+
+@contextmanager
+def unpacked(zip_path: Path, check: Callable[[list[str]], None]) -> Iterator[Path]:
+    """Unpack into a temporary folder, after checking the file names."""
+    with tempfile.TemporaryDirectory() as tmp:
+        with zipfile.ZipFile(zip_path) as archive:
+            check(archive.namelist())
+            archive.extractall(tmp)
+        yield Path(tmp)
+
+
+def copy_to(folder: Path, target: Path) -> None:
+    """Copy to a temporary name first, so an interrupted copy never looks complete."""
+    partial = target.with_name(target.name + ".partial")
+    shutil.rmtree(partial, ignore_errors=True)
+    shutil.copytree(folder, partial)
+    partial.rename(target)
+
+
 def import_embeddings(
     zip_path: Path,
     target: Path,
@@ -103,11 +152,7 @@ def import_embeddings(
 ) -> float:
     """Run every check, then copy the files to target. Returns the lowest cosine."""
     require(not target.exists(), f"{target} already exists")
-    with tempfile.TemporaryDirectory() as tmp:
-        with zipfile.ZipFile(zip_path) as archive:
-            check_names(archive.namelist())
-            archive.extractall(tmp)
-        folder = Path(tmp)
+    with unpacked(zip_path, check_names) as folder:
         meta = json.loads((folder / "meta.json").read_text())
         ids = json.loads((folder / "ids.json").read_text())
         vectors = np.load(folder / "embeddings.npy", allow_pickle=False)
@@ -116,10 +161,41 @@ def import_embeddings(
         corpus = load_corpus(folder)
         check_vectors(vectors, ids, list(corpus), expected_config["dim"])
         lowest = check_reencoded(vectors, list(corpus.values()), folder, encode)
-
-        # Copy to a temporary name first, so an interrupted copy never looks complete.
-        partial = target.with_name(target.name + ".partial")
-        shutil.rmtree(partial, ignore_errors=True)
-        shutil.copytree(folder, partial)
-        partial.rename(target)
+        copy_to(folder, target)
     return lowest
+
+
+def import_scores(
+    zip_path: Path,
+    target: Path,
+    expected_config: dict[str, Any],
+    expected_inputs: dict[str, Any],
+    queries: dict[str, str],
+    corpus: dict[str, str],
+    score: PairScorer,
+) -> dict[str, float]:
+    """Run every check, then copy the files. Returns the largest difference per reranker."""
+    require(not target.exists(), f"{target} already exists")
+    files = {name: f"scores_{name}.npy" for name in expected_config["rerankers"]}
+    allowed = sorted([*files.values(), "pairs.json", "meta.json"])
+
+    def check(names: list[str]) -> None:
+        require(sorted(names) == allowed, f"zip holds {sorted(names)}, expected {allowed}")
+
+    query_ids, doc_ids = expected_inputs["query_ids"], expected_inputs["doc_ids"]
+    with unpacked(zip_path, check) as folder:
+        check_meta(json.loads((folder / "meta.json").read_text()), expected_config)
+        inputs = json.loads((folder / "pairs.json").read_text())
+        require(inputs == expected_inputs, "pairs.json differs from this project's candidates")
+        scores = {n: np.load(folder / file, allow_pickle=False) for n, file in files.items()}
+        for name, values in scores.items():
+            check_scores(name, values, (len(query_ids), len(doc_ids[0])))
+        pairs = [
+            (queries[query_id], corpus[doc_id])
+            for query_id, row in zip(query_ids, doc_ids, strict=True)
+            for doc_id in row
+        ]
+        # Last, because it is the slow check.
+        largest = {name: check_rescored(name, v, pairs, score) for name, v in scores.items()}
+        copy_to(folder, target)
+    return largest

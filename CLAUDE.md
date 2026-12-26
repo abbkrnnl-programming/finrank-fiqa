@@ -21,13 +21,14 @@ Successor of my old project fintrust-search (failed because heuristic labels lea
 - **Who runs what.** Claude writes all code and runs everything light on this Mac. The user runs the GPU steps (corpus encoding, cross-encoder scoring) on Kaggle.
 - **Dense search** is exact NumPy search: normalized float32 vectors, dot product, `argpartition`, then sort. This replaces FAISS everywhere.
 - **BM25 baseline** for all later stages is the dev-tuned one (k1 = 0.9, b = 0.7, from `reports/bm25_tuning.json`), whatever its TEST score is.
+- **First stage** for reranking is bge-small alone, top 100, chosen on DEV (`reports/fusion_dev.json`). Fusion did not beat it significantly.
 - **LightGBM runs in its own process** and reads features saved to disk. Never import it together with PyTorch: their OpenMP copies crash or hang.
 - **Kaggle notebooks** live in `kaggle/`, are self-contained and work with "Run All". Each one must:
   - pin package versions and download the data itself;
   - first run a 100-item check and stop if it fails;
   - save checkpoints;
   - write one output zip with the results plus a JSON (config, git hash, seed, GPU, timing). The git hash is a constant set when the notebook is generated.
-- **Importing.** Kaggle output enters the project only through `scripts/import_kaggle.py`, which checks row counts, ids, vector size, NaN, and that 50 documents re-encoded on this Mac match with cosine > 0.999.
+- **Importing.** Kaggle output enters the project only through `scripts/import_kaggle.py`, which checks row counts, ids, vector size, NaN, and that 50 documents re-encoded on this Mac match with cosine > 0.999. For reranker scores, 50 pairs per model re-scored on this Mac must differ by less than 0.01.
 - **Latency** numbers are measured on this Mac's CPU, never on Kaggle.
 
 ## Layout
@@ -36,7 +37,7 @@ Successor of my old project fintrust-search (failed because heuristic labels lea
 - `tests/`: pytest tests, toy data only
 - `scripts/`: command-line entry points
 - `kaggle/`: GPU notebooks, run by the user on Kaggle. Edit the `.py`, commit, then run `scripts/build_notebook.py` to make the `.ipynb`
-- `artifacts/`: imported embeddings (not in git)
+- `artifacts/`: imported embeddings and reranker scores (not in git)
 - `runs/`: `<system>.trec` + `<system>.json`
 - `reports/`: metric tables and analysis generated from runs
 
