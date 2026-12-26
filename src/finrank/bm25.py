@@ -38,6 +38,18 @@ def search(index: bm25s.BM25, doc_ids: list[str], queries: dict[str, str], k: in
     }
 
 
+def score_all(index: bm25s.BM25, query: str, size: int) -> np.ndarray:
+    """The BM25 score of every document (size = number of documents) for one query."""
+    words = bm25s.tokenize(
+        [query],
+        stopwords="en",
+        stemmer=Stemmer.Stemmer("english"),
+        return_ids=False,
+        show_progress=False,
+    )[0]
+    return index.get_scores(words) if words else np.zeros(size, dtype=np.float32)
+
+
 def score_k1(
     k1: float,
     b_grid: list[float],

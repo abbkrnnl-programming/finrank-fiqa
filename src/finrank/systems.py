@@ -10,9 +10,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import bm25s
 import numpy as np
 
-from finrank import bm25, dense
+from finrank import bm25, dense, fusion
 from finrank.evaluate import Qrels, Run, bootstrap_ci, mean_scores, per_query_scores
 from finrank.runs import ROOT
 
@@ -27,12 +28,16 @@ class System:
     search: Callable[[str], dict[str, float]]  # query text -> document id -> score
 
 
+def index_size(index: bm25s.BM25) -> int:
+    """Bytes of the saved index, including its vocabulary."""
+    with tempfile.TemporaryDirectory() as folder:
+        index.save(folder)
+        return sum(file.stat().st_size for file in Path(folder).iterdir())
+
+
 def bm25_system(corpus: dict[str, str], k1: float, b: float) -> System:
     doc_ids = list(corpus)
     index = bm25.build_index(bm25.tokenize(list(corpus.values())), k1, b)
-    with tempfile.TemporaryDirectory() as folder:
-        index.save(folder)
-        index_bytes = sum(file.stat().st_size for file in Path(folder).iterdir())
     config = {
         "k1": k1,
         "b": b,
@@ -42,21 +47,30 @@ def bm25_system(corpus: dict[str, str], k1: float, b: float) -> System:
         "depth": DEPTH,
     }
     return System(
-        config, index_bytes, lambda text: bm25.search(index, doc_ids, {"q": text}, DEPTH)["q"]
+        config,
+        index_size(index),
+        lambda text: bm25.search(index, doc_ids, {"q": text}, DEPTH)["q"],
     )
 
 
+def tuned_settings() -> dict[str, float]:
+    return json.loads((ROOT / "reports" / "bm25_tuning.json").read_text())["config"]
+
+
 def tuned_bm25(corpus: dict[str, str]) -> System:
-    best = json.loads((ROOT / "reports" / "bm25_tuning.json").read_text())["config"]
+    best = tuned_settings()
     return bm25_system(corpus, best["k1"], best["b"])
 
 
-def bge_small(corpus: dict[str, str]) -> System:
-    vectors = np.load(dense.ARTIFACT_DIR / "embeddings.npy")
+def load_vectors(corpus: dict[str, str]) -> np.ndarray:
     doc_ids = json.loads((dense.ARTIFACT_DIR / "ids.json").read_text())
     if doc_ids != list(corpus):
         raise ValueError("imported embeddings do not match the corpus")
-    model = dense.load_model()
+    return np.load(dense.ARTIFACT_DIR / "embeddings.npy")
+
+
+def bge_small(corpus: dict[str, str]) -> System:
+    doc_ids, vectors, model = list(corpus), load_vectors(corpus), dense.load_model()
 
     def search(text: str) -> dict[str, float]:
         query_vector = dense.encode_queries(model, [text])
@@ -66,10 +80,59 @@ def bge_small(corpus: dict[str, str]) -> System:
     return System(config, vectors.nbytes, search)
 
 
+def candidate_search(corpus: dict[str, str]) -> tuple[Callable[[str], fusion.Candidates], int]:
+    """Top 100 of tuned BM25 and of bge-small, merged. Also returns the size of both indexes."""
+    doc_ids, vectors, model = list(corpus), load_vectors(corpus), dense.load_model()
+    position = {doc_id: row for row, doc_id in enumerate(doc_ids)}
+    best = tuned_settings()
+    index = bm25.build_index(bm25.tokenize(list(corpus.values())), best["k1"], best["b"])
+
+    def search(text: str) -> fusion.Candidates:
+        query_vector = dense.encode_queries(model, [text])
+        return fusion.merge(
+            bm25.search(index, doc_ids, {"q": text}, DEPTH)["q"],
+            dense.search(["q"], query_vector, doc_ids, vectors, DEPTH)["q"],
+            bm25.score_all(index, text, len(doc_ids)),
+            vectors @ query_vector[0],
+            position,
+        )
+
+    return search, index_size(index) + vectors.nbytes
+
+
+def fusion_system(
+    corpus: dict[str, str],
+    fuse: Callable[[fusion.Candidates], dict[str, float]],
+    settings: dict[str, Any],
+) -> System:
+    search, index_bytes = candidate_search(corpus)
+    config = settings | {
+        "bm25": tuned_settings(),
+        "dense": dense.DOC_CONFIG | {"query_prefix": dense.QUERY_PREFIX},
+        "depth": DEPTH,
+    }
+    return System(config, index_bytes, lambda text: fusion.top(fuse(search(text)), DEPTH))
+
+
+def rrf_system(corpus: dict[str, str]) -> System:
+    return fusion_system(corpus, fusion.rrf, {"fusion": "rrf", "rrf_k": fusion.RRF_K})
+
+
+def convex_system(corpus: dict[str, str]) -> System:
+    """Uses the alpha that scripts/compare_fusion.py chose on DEV."""
+    curve = json.loads((ROOT / "reports" / "fusion_alpha_dev.json").read_text())
+    alpha = curve["best_alpha"]
+    return fusion_system(
+        corpus, lambda c: fusion.convex(c, alpha), {"fusion": "convex", "alpha": alpha}
+    )
+
+
 BUILDERS: dict[str, Callable[[dict[str, str]], System]] = {
     "bm25_default": lambda corpus: bm25_system(corpus, k1=0.9, b=0.4),
     "bm25_tuned": tuned_bm25,
     "bge-small": bge_small,
+    "rrf": rrf_system,
+    "convex": convex_system,
 }
 
 
