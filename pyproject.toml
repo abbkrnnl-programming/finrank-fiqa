@@ -36,3 +36,4 @@ select = ["E", "F", "I", "UP", "B", "ANN"]
 
 [tool.ruff.lint.per-file-ignores]
 "kaggle/*.py" = ["E402"]  # notebook cells import after installing packages
+"kaggle/*.ipynb" = ["E501"]  # generated; one line holds the packed inputs
