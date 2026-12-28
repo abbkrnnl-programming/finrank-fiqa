@@ -1,4 +1,4 @@
-"""Choose the final systems on DEV. The rules are explained in reports/selection_rules.md."""
+"""Choose systems on DEV. See reports/selection_rules.md (v1) and v2_selection_rules.md."""
 
 BASELINE = "bge-small"
 SIGNIFICANCE = 0.05
@@ -16,3 +16,17 @@ def choose(ndcg: dict[str, float], p_holm: dict[str, float], allowed: set[str]) 
     best = max((name for name in ndcg if name in allowed | {BASELINE}), key=ndcg.__getitem__)
     better = ndcg[best] > ndcg[BASELINE] and p_holm[best] < SIGNIFICANCE
     return best if better else BASELINE
+
+
+def choose_embedder(
+    ndcg: dict[str, float], p_holm: dict[str, float], p95_ms: dict[str, float]
+) -> str:
+    """v2: the best nDCG@10 among models that are significantly better than bge-small and fast."""
+    passed = [
+        name
+        for name in p_holm
+        if ndcg[name] > ndcg[BASELINE]
+        and p_holm[name] < SIGNIFICANCE
+        and p95_ms[name] < LATENCY_LIMIT_MS
+    ]
+    return max(passed, key=lambda name: (ndcg[name], -p95_ms[name]), default=BASELINE)

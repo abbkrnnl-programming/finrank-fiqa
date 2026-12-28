@@ -1,4 +1,4 @@
-from finrank.selection import choose, is_fast
+from finrank.selection import choose, choose_embedder, is_fast
 
 NDCG = {"bge-small": 0.40, "small-20": 0.42, "large-20": 0.45, "large-50": 0.45}
 P = {"small-20": 0.01, "large-20": 0.02, "large-50": 0.001}
@@ -24,3 +24,15 @@ def test_latency_limit() -> None:
     assert is_fast({"p50_ms": 100, "p95_ms": 499})
     assert not is_fast({"p50_ms": 100, "p95_ms": 500})
     assert not is_fast({"p50_ms": 100, "max_ms": 900})
+
+
+def test_choose_embedder() -> None:
+    ndcg = {"bge-small": 0.40, "a": 0.50, "b": 0.48, "c": 0.45}
+    p = {"a": 0.001, "b": 0.001, "c": 0.001}
+    fast = {"a": 100.0, "b": 100.0, "c": 100.0}
+    assert choose_embedder(ndcg, p, fast) == "a"
+    assert choose_embedder(ndcg, p, fast | {"a": 500}) == "b"
+    assert choose_embedder(ndcg, p | {"a": 0.05}, fast) == "b"
+    assert choose_embedder(ndcg | {"b": 0.50}, p, fast | {"b": 99}) == "b"
+    assert choose_embedder(ndcg, dict.fromkeys(p, 0.05), fast) == "bge-small"
+    assert choose_embedder(ndcg | {"bge-small": 0.6}, p, fast) == "bge-small"

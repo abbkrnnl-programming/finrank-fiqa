@@ -200,7 +200,7 @@ def plot_ranks(pairs: list[tuple[int, int]]) -> None:
     axes.invert_yaxis()
     axes.set_xlabel("Rank in dense search (log scale, 1 = best)", color=MUTED)
     axes.set_ylabel("Rank after bge-m3@100 (log scale, 1 = best at the top)", color=MUTED)
-    axes.text(98, 1.15, "reranker moved it up", ha="right", color=MUTED, fontsize=10)
+    axes.text(98, 1.41, "reranker moved it up", ha="right", va="center", color=MUTED, fontsize=10)
     axes.text(1.05, 90, "reranker moved it down", ha="left", color=MUTED, fontsize=10)
     style(axes, "Each dot is a labelled answer in dense's top 100")
     save(figure, "ranks")
