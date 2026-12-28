@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from finrank import rerank
+from finrank.evaluate import rank_documents
 from finrank.kaggle_import import ImportCheckError, import_scores
 
 QUERIES = {"q1": "tax", "q2": "loan"}
@@ -64,6 +65,13 @@ def test_inputs_are_ordered_and_survive_packing() -> None:
     assert inputs["doc_ids"][0][:2] == ["d000", "d001"]
     assert inputs["doc_ids"][1][:2] == ["d119", "d118"]
     assert json.loads(zlib.decompress(base64.b64decode(rerank.pack(inputs)))) == inputs
+
+
+def test_rerank_reorders_only_the_top() -> None:
+    dense = {"a": 0.9, "b": 0.8, "c": 0.7, "d": 0.6}
+    scores = {"a": -5.0, "b": 2.0, "c": 9.0, "d": 9.0}
+    assert rank_documents(rerank.rerank(dense, scores, 2)) == ["b", "a", "c", "d"]
+    assert rank_documents(rerank.rerank(dense, scores, 4)) == ["c", "d", "b", "a"]
 
 
 def test_too_few_documents_are_rejected() -> None:
