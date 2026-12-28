@@ -1,0 +1,25 @@
+{
+  "system": "blend-bge-m3@50_dev",
+  "config": {
+    "blend": "weight * z(reranker) + (1 - weight) * z(dense)",
+    "first_stage": "bge-small",
+    "reranker": {
+      "model": "BAAI/bge-reranker-v2-m3",
+      "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+    },
+    "depth": 50,
+    "folds": 5,
+    "fold_weights": [
+      0.85,
+      0.75,
+      0.8,
+      0.85,
+      0.8
+    ],
+    "split": "dev"
+  },
+  "seed": 0,
+  "timing": {},
+  "git_hash": "46b46998181d598be86bd2cdcd9ebb0d920d0f3b",
+  "code_modified": false
+}
