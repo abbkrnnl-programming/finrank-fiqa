@@ -79,7 +79,7 @@ def randomization_test(
         signs = rng.choice([-1, 1], size=len(differences))
         # The tolerance keeps equal values equal despite floating-point rounding.
         extreme += abs((signs * differences).mean()) >= observed - 1e-12
-    return (extreme + 1) / (resamples + 1)
+    return float((extreme + 1) / (resamples + 1))
 
 
 def holm(p_values: dict[str, float]) -> dict[str, float]:

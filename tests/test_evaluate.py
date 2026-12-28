@@ -72,3 +72,9 @@ def test_randomization_test() -> None:
 def test_holm_by_hand() -> None:
     adjusted = holm({"a": 0.01, "b": 0.04, "c": 0.03})
     assert adjusted == pytest.approx({"a": 0.03, "c": 0.06, "b": 0.06})
+
+
+def test_p_values_are_plain_numbers_that_can_be_saved() -> None:
+    a = {str(i): 1.0 for i in range(20)}
+    b = {str(i): 0.0 for i in range(20)}
+    assert type(randomization_test(a, b, resamples=100)) is float
