@@ -3,6 +3,7 @@ import pytest
 from finrank.diagnosis import (
     LOSSES,
     count_moves,
+    excess_lead,
     group,
     rank_changes,
     recall_curve,
@@ -71,3 +72,14 @@ def test_rank_changes_and_moves() -> None:
         "into the top 10": 1,
         "out of the top 10": 1,
     }
+
+
+def test_excess_lead_is_the_difference_of_the_two_leads() -> None:
+    queries = [str(i) for i in range(50)]
+    baseline = {split: dict.fromkeys(queries, 0.4) for split in ("train", "dev")}
+    model = {"train": dict.fromkeys(queries, 0.7), "dev": dict.fromkeys(queries, 0.5)}
+    result = excess_lead(model, baseline)
+    assert result["lead_train"] == pytest.approx(0.3)
+    assert result["lead_dev"] == pytest.approx(0.1)
+    assert result["excess"] == pytest.approx(0.2)
+    assert result["excess_ci95"] == pytest.approx([0.2, 0.2])

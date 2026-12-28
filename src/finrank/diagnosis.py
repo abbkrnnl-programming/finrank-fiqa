@@ -74,3 +74,32 @@ def count_moves(pairs: list[tuple[int, int]]) -> dict[str, int]:
         "out of the top 10": lambda old, new: old <= 10 < new,
     }
     return {name: sum(test(old, new) for old, new in pairs) for name, test in tests.items()}
+
+
+def excess_lead(
+    model: dict[str, dict[str, float]],
+    baseline: dict[str, dict[str, float]],
+    resamples: int = 10_000,
+    seed: int = 0,
+) -> dict[str, float | list[float]]:
+    """Memorization check: how much larger is the lead over the baseline on TRAIN than on DEV?
+
+    Input is split -> query id -> score. Comparing leads instead of raw scores allows for TRAIN
+    questions being easier or harder. The 95% interval resamples both sets of queries.
+    """
+    lead = {
+        split: np.array([model[split][q] - baseline[split][q] for q in baseline[split]])
+        for split in ("train", "dev")
+    }
+    rng = np.random.default_rng(seed)
+    means = {
+        split: np.array([rng.choice(values, len(values)).mean() for _ in range(resamples)])
+        for split, values in lead.items()
+    }
+    low, high = np.percentile(means["train"] - means["dev"], [2.5, 97.5])
+    return {
+        "lead_train": float(lead["train"].mean()),
+        "lead_dev": float(lead["dev"].mean()),
+        "excess": float(lead["train"].mean() - lead["dev"].mean()),
+        "excess_ci95": [float(low), float(high)],
+    }

@@ -2,17 +2,24 @@
 
 Usage: uv run python scripts/import_kaggle.py ~/Downloads/finrank_01_encode_corpus.zip
        uv run python scripts/import_kaggle.py ~/Downloads/finrank_02_rerank.zip
+       uv run python scripts/import_kaggle.py ~/Downloads/finrank_03_embedders.zip
 """
 
 import argparse
 import sys
 import zipfile
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 
-from finrank import data, dense, rerank
-from finrank.kaggle_import import ImportCheckError, import_embeddings, import_scores
+from finrank import data, dense, embedders, rerank
+from finrank.kaggle_import import (
+    ImportCheckError,
+    import_embedders,
+    import_embeddings,
+    import_scores,
+)
 
 
 def load_corpus(folder: Path) -> dict[str, str]:
@@ -51,14 +58,37 @@ def reranker_scores(zip_path: Path) -> str:
     return f"Imported to {rerank.ARTIFACT_DIR} (largest score difference {largest})"
 
 
+def embedder_vectors(zip_path: Path) -> str:
+    dev, train, corpus = data.load_queries("dev"), data.load_queries("train"), data.load_corpus()
+    inputs = embedders.make_inputs(dev, train, corpus)
+    query_ids = inputs["query_ids"]["dev"] + inputs["query_ids"]["train"]
+
+    @lru_cache(maxsize=1)  # one model at a time, because memory is small
+    def model(name: str) -> object:
+        return embedders.load_model(name)
+
+    lowest = import_embedders(
+        zip_path,
+        embedders.ARTIFACT_DIR,
+        embedders.CONFIG,
+        inputs,
+        [(dev | train)[q] for q in query_ids],
+        corpus,
+        lambda name, texts, kind: embedders.encode(model(name), name, texts, kind),
+    )
+    return f"Imported to {embedders.ARTIFACT_DIR} (lowest cosine {lowest})"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("zip_path", type=Path)
     zip_path = parser.parse_args().zip_path
     with zipfile.ZipFile(zip_path) as archive:
-        is_scores = "pairs.json" in archive.namelist()
+        names = archive.namelist()
+    kinds = {"pairs.json": reranker_scores, "inputs.json": embedder_vectors}
+    run_import = next((kinds[name] for name in kinds if name in names), embeddings)
     try:
-        print(reranker_scores(zip_path) if is_scores else embeddings(zip_path))
+        print(run_import(zip_path))
     except ImportCheckError as error:
         sys.exit(f"Not imported: {error}")
 

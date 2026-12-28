@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from finrank import data, dense, rerank
+from finrank import data, dense, embedders, rerank
 from finrank.runs import ROOT
 
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -16,6 +16,7 @@ from build_notebook import build  # noqa: E402
 
 SOURCE = (ROOT / "kaggle" / "01_encode_corpus.py").read_text()
 RERANK_SOURCE = (ROOT / "kaggle" / "02_rerank.py").read_text()
+EMBEDDERS_SOURCE = (ROOT / "kaggle" / "03_embedders.py").read_text()
 
 
 def constant(name: str, source: str = SOURCE) -> Any:  # noqa: ANN401
@@ -29,6 +30,7 @@ def test_constants_match_the_project() -> None:
     assert constant("CONFIG") == dense.DOC_CONFIG
     assert constant("DATA_MD5") == data.FIQA_MD5
     assert constant("CONFIG", RERANK_SOURCE) == rerank.CONFIG
+    assert constant("CONFIG", EMBEDDERS_SOURCE) == embedders.CONFIG
 
 
 def test_package_versions_match_the_lock_file() -> None:
@@ -36,6 +38,7 @@ def test_package_versions_match_the_lock_file() -> None:
     locked = {f"{package['name']}=={package.get('version')}" for package in packages}
     assert set(constant("PACKAGES")) <= locked
     assert set(constant("PACKAGES", RERANK_SOURCE)) <= locked
+    assert set(constant("PACKAGES", EMBEDDERS_SOURCE)) <= locked
 
 
 def test_build_sets_the_hash_and_makes_valid_cells() -> None:
@@ -52,14 +55,15 @@ def test_build_needs_the_placeholder() -> None:
         build("# %%\nx = 1\n", "a" * 40)
 
 
-def test_rerank_notebook_gets_its_inputs_and_no_labels() -> None:
-    notebook = build(RERANK_SOURCE, "a" * 40, "PACKED")
+@pytest.mark.parametrize("source", [RERANK_SOURCE, EMBEDDERS_SOURCE])
+def test_notebook_gets_its_inputs_and_no_labels(source: str) -> None:
+    notebook = build(source, "a" * 40, "PACKED")
     code = ["".join(c["source"]) for c in notebook["cells"] if c["cell_type"] == "code"]
     for cell in code:
         ast.parse(cell)
     assert any('PACKED_INPUTS = "PACKED"' in cell for cell in code)
-    assert "qrels" not in RERANK_SOURCE
-    assert "fiqa.zip" not in RERANK_SOURCE  # the official zip also holds the labels
+    assert "qrels" not in source
+    assert "fiqa.zip" not in source  # the official zip also holds the labels
 
 
 def test_missing_inputs_are_an_error() -> None:

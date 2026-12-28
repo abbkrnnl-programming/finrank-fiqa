@@ -11,6 +11,14 @@ A reranker zip holds:
   scores_<reranker>.npy  float32, shape (queries, depth), one file per reranker
   pairs.json             the scored query and document ids, as sent to Kaggle
   meta.json              as above
+
+An embedders zip holds, for each of several models:
+  <model>_documents.npy  float32, shape (documents, dim), each row of length 1
+  <model>_queries.npy    the same for the DEV queries and then the TRAIN queries
+and once:
+  doc_ids.json           document ids, in the order of the rows
+  inputs.json            the query ids and checksums, as sent to Kaggle
+  meta.json              as above
 """
 
 import json
@@ -37,6 +45,8 @@ CorpusLoader = Callable[[Path], dict[str, str]]
 Encoder = Callable[[Path, list[str]], np.ndarray]
 # Reranker name and (query, document) texts -> scores.
 PairScorer = Callable[[str, list[tuple[str, str]]], np.ndarray]
+# Model name, texts and "query" or "document" -> vectors.
+TextEncoder = Callable[[str, list[str], str], np.ndarray]
 
 
 class ImportCheckError(ValueError):
@@ -199,3 +209,54 @@ def import_scores(
         largest = {name: check_rescored(name, v, pairs, score) for name, v in scores.items()}
         copy_to(folder, target)
     return largest
+
+
+def import_embedders(
+    zip_path: Path,
+    target: Path,
+    expected_config: dict[str, Any],
+    expected_inputs: dict[str, Any],
+    query_texts: list[str],
+    corpus: dict[str, str],
+    encode: TextEncoder,
+) -> dict[str, float]:
+    """Run every check, then copy the files. Returns the lowest cosine per model.
+
+    query_texts must be in the order of expected_inputs: DEV, then TRAIN.
+    """
+    require(not target.exists(), f"{target} already exists")
+    models = expected_config["embedders"]
+    arrays = [f"{name}_{part}.npy" for name in models for part in ("documents", "queries")]
+    allowed = sorted([*arrays, "doc_ids.json", "inputs.json", "meta.json"])
+
+    def check(names: list[str]) -> None:
+        require(sorted(names) == allowed, f"zip holds {sorted(names)}, expected {allowed}")
+
+    query_ids = expected_inputs["query_ids"]["dev"] + expected_inputs["query_ids"]["train"]
+    lowest: dict[str, float] = {}
+    with unpacked(zip_path, check) as folder:
+        check_meta(json.loads((folder / "meta.json").read_text()), expected_config)
+        inputs = json.loads((folder / "inputs.json").read_text())
+        require(inputs == expected_inputs, "inputs.json differs from this project's queries")
+        doc_ids = json.loads((folder / "doc_ids.json").read_text())
+        parts = {
+            "document": ("documents", doc_ids, list(corpus), list(corpus.values())),
+            "query": ("queries", query_ids, query_ids, query_texts),
+        }
+        for name, settings in models.items():
+            for part, ids, expected_ids, _ in parts.values():
+                vectors = np.load(folder / f"{name}_{part}.npy", allow_pickle=False)
+                check_vectors(vectors, ids, expected_ids, settings["dim"])
+        # Last, because it is the slow check: 50 documents and 50 queries per model.
+        for name in models:
+            cosines = []
+            for kind, (part, _, _, texts) in parts.items():
+                vectors = np.load(folder / f"{name}_{part}.npy", allow_pickle=False)
+
+                def local(_: Path, sample: list[str], name: str = name, kind: str = kind):  # noqa: ANN202
+                    return encode(name, sample, kind)
+
+                cosines.append(check_reencoded(vectors, texts, folder, local))
+            lowest[name] = min(cosines)
+        copy_to(folder, target)
+    return lowest

@@ -30,13 +30,14 @@ Successor of [fintrust-search](https://github.com/abbkrnnl-programming/fintrust-
 - **Final systems**, chosen on DEV by `reports/selection_rules.md`: `bge-m3@100` (dense + bge-reranker-v2-m3 on the top 100) for best quality, dense alone under 500 ms. TEST has been used for them; do not change the choice because of TEST scores.
 - **README tables and plot** are generated: change a report, then run `scripts/build_readme.py`. Never type numbers into the tables.
 - **Error analysis** uses DEV queries only, never single TEST queries.
+- **v2** happens on the branch `v2`, with DEV and TRAIN only. TEST stays locked until one final v2 system is frozen and committed. The embedder is chosen by `reports/v2_selection_rules.md`; TRAIN scores are only a memorization check. Settings and prompts are in `src/finrank/embedders.py`.
 - **LightGBM runs in its own process** and reads features saved to disk. Never import it together with PyTorch: their OpenMP copies crash or hang.
 - **Kaggle notebooks** live in `kaggle/`, are self-contained and work with "Run All". Each one must:
   - pin package versions and download the data itself;
   - first run a 100-item check and stop if it fails;
   - save checkpoints;
   - write one output zip with the results plus a JSON (config, git hash, seed, GPU, timing). The git hash is a constant set when the notebook is generated.
-- **Importing.** Kaggle output enters the project only through `scripts/import_kaggle.py`, which checks row counts, ids, vector size, NaN, and that 50 documents re-encoded on this Mac match with cosine > 0.999. For reranker scores, 50 pairs per model re-scored on this Mac must differ by less than 0.01.
+- **Importing.** Kaggle output enters the project only through `scripts/import_kaggle.py`, which checks row counts, ids, vector size, NaN, and that 50 documents re-encoded on this Mac match with cosine > 0.999. For reranker scores, 50 pairs per model re-scored on this Mac must differ by less than 0.01. For the v2 embedders, 50 documents and 50 queries per model must match with cosine > 0.999.
 - **Latency** numbers are measured on this Mac's CPU, never on Kaggle.
 
 ## Layout

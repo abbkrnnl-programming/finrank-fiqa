@@ -249,3 +249,48 @@ Dense's top 100 for dev and test were already saved in `runs/bge-small_dev.trec`
 
 - Notes typed into a generated file are lost when it is generated again. That is why they have their own file.
 - The report quotes at most 25 words per document, because the licence of the dataset is unclear.
+
+## 8. v2, part 1: diagnosis, blending, and the embedder notebook
+
+**What.** On the branch `v2`, using DEV and TRAIN only: we measured where nDCG@10 is lost, blended reranker and dense scores with cross-validated weights, fixed the rule for a new embedder, and wrote `kaggle/03_embedders.ipynb`. The embedder results come after the notebook has been run.
+
+**Diagnosis** (`reports/v2_diagnosis.md`). Lost nDCG@10 is `1 - nDCG@10`. We split it by comparing three rankings of the same query: the top 100 in perfect order, the top 10 in perfect order, and the real one.
+
+- Dense loses 0.591 in total: 0.252 because the answer is not in the top 100, 0.228 because it is in the top 100 but not the top 10, and 0.111 from order inside the top 10.
+- The reranker can only fix the last two. A perfect one would stop at 0.748. So the first stage is the largest single problem, and that is why v2 looks for a better embedder.
+- The reranker moves 136 labelled answers into the top 10 but also pushes 80 out. That is why blending is worth a try.
+- When question and labelled answer share few words, both systems do badly (about 0.20) and the reranker adds almost nothing.
+
+**Blend.** `score = w * z(reranker) + (1 - w) * z(dense)`, with z-scores per query over the reranked documents. `w = 0` is dense alone and `w = 1` is the pure reranker.
+
+**Why cross-validation.** Choosing the best weight on 500 queries and reporting the score on the same 500 is too optimistic. Instead we split DEV into 5 folds. The weight for one fold is chosen on the other four, so every query is scored with a weight that never saw it. That is the held-out score.
+
+**Blend results** (`reports/blend_dev.json`, DEV nDCG@10, held out; dense alone is 0.409; p-values Holm-corrected over all 12 tests).
+
+| Reranker | Blend (95% CI) | Pure reranker | p vs dense | p vs pure | Weights over folds |
+|---|---|---|---|---|---|
+| minilm@20 | 0.423 (0.390 to 0.456) | 0.399 | 0.008 | 0.002 | 0.35 to 0.6 |
+| minilm@50 | 0.427 (0.394 to 0.460) | 0.390 | 0.005 | 0.001 | 0.4 to 0.55 |
+| minilm@100 | 0.427 (0.394 to 0.460) | 0.383 | 0.004 | 0.001 | 0.4 to 0.55 |
+| bge-m3@20 | 0.457 (0.424 to 0.490) | 0.452 | 0.001 | 0.250 | 0.75 to 0.8 |
+| bge-m3@50 | 0.465 (0.432 to 0.498) | 0.455 | 0.001 | 0.055 | 0.75 to 0.85 |
+| bge-m3@100 | 0.469 (0.436 to 0.502) | 0.455 | 0.001 | 0.019 | 0.75 to 0.85 |
+
+- All six blends beat dense significantly.
+- MiniLM alone scored below dense at every depth. Blended, it scores above. It knows something dense does not, but it should not decide alone.
+- For bge-m3 the blend beats the pure reranker significantly only at depth 100. At 20 and 50 the gain is not significant.
+- The strong reranker gets a high weight and the weak one about half. The weights hardly change between folds, so they are stable.
+- The blend adds almost no time to reranking, but bge-m3 still needs seconds per query (section 6). Nothing has been chosen from this table yet.
+
+**The embedder rule** (`reports/v2_selection_rules.md`), committed before the notebook was run: highest DEV nDCG@10 among the models that beat bge-small significantly and have a p95 under 500 ms on this Mac. If none passes, bge-small stays.
+
+**Memorization check.** Public models may have been trained on FiQA's TRAIN labels. Then they would look better on TRAIN than they are on new questions. We compare each model's lead over bge-small on 1,000 TRAIN queries with its lead on DEV: `excess = lead(TRAIN) - lead(DEV)`. Using the lead and not the raw score matters, because TRAIN questions may simply be easier. The check has blind spots: a model that also saw the DEV questions shows no gap, and bge-small may have seen FiQA itself.
+
+**Pitfalls.**
+
+- Every model wants different prompts: DenseOn `query: ` and `document: `, Qwen3 an instruction before the query, gte none. A wrong prompt gives no error, only worse results. The notebook stops if our prompt differs from the one saved with the model.
+- gte and Qwen3 are stored in half precision. We load them in float32, so that Kaggle and this Mac give the same vectors.
+- All models read at most 512 tokens, for a fair comparison with bge-small. gte and Qwen3 could read more.
+- The model cards list FiQA TEST scores. We saw them, but the rule does not use them.
+- Held-out scores of different folds are not fully independent, because their training folds overlap. The p-values are therefore approximate.
+- The notebook was rehearsed on this Mac with 100 documents and 40 queries, including an interruption, a resume and the import checks. The GPU itself is only tested by the 100-item check on Kaggle.
