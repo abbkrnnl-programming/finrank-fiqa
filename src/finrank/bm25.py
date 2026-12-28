@@ -20,6 +20,18 @@ def tokenize(texts: list[str]) -> bm25s.tokenization.Tokenized:
     )
 
 
+def word_sets(texts: list[str]) -> list[set[str]]:
+    """The distinct words of each text, stemmed and without stopwords, as BM25 sees them."""
+    words = bm25s.tokenize(
+        texts,
+        stopwords="en",
+        stemmer=Stemmer.Stemmer("english"),
+        show_progress=False,
+        return_ids=False,
+    )
+    return [set(text) for text in words]
+
+
 def build_index(tokens: bm25s.tokenization.Tokenized, k1: float, b: float) -> bm25s.BM25:
     index = bm25s.BM25(method=VARIANT, k1=k1, b=b)
     index.index(tokens, show_progress=False)

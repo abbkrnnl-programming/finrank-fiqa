@@ -27,3 +27,7 @@ def test_tune_returns_best_first() -> None:
     scores = [row["ndcg@10"] for row in results]
     assert len({(row["k1"], row["b"]) for row in results}) == 4
     assert scores == sorted(scores, reverse=True)
+
+
+def test_word_sets_are_stemmed_and_without_stopwords() -> None:
+    assert bm25.word_sets(["The dividends of a dividend", "the"]) == [{"dividend"}, set()]
