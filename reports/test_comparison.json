@@ -1,0 +1,72 @@
+{
+  "tests_against": "bge-small",
+  "queries": 648,
+  "comparisons": {
+    "rrf ndcg@10": {
+      "difference": -0.027312218249225837,
+      "wins": 153,
+      "losses": 202,
+      "p_value": 0.0012998700129987,
+      "p_value_holm": 0.008399160083991601,
+      "significant": true
+    },
+    "rrf recall@100": {
+      "difference": -0.0025756907701352146,
+      "wins": 43,
+      "losses": 56,
+      "p_value": 0.7433256674332567,
+      "p_value_holm": 0.7433256674332567,
+      "significant": false
+    },
+    "rrf mrr@10": {
+      "difference": -0.042756099353321586,
+      "wins": 102,
+      "losses": 148,
+      "p_value": 0.00019998000199980003,
+      "p_value_holm": 0.0015998400159984002,
+      "significant": true
+    },
+    "convex ndcg@10": {
+      "difference": 0.01766104648843969,
+      "wins": 167,
+      "losses": 110,
+      "p_value": 0.0011998800119988001,
+      "p_value_holm": 0.008399160083991601,
+      "significant": true
+    },
+    "convex recall@100": {
+      "difference": 0.009139844209288655,
+      "wins": 36,
+      "losses": 24,
+      "p_value": 0.14588541145885411,
+      "p_value_holm": 0.29177082291770823,
+      "significant": false
+    },
+    "convex mrr@10": {
+      "difference": 0.015367798353909468,
+      "wins": 103,
+      "losses": 73,
+      "p_value": 0.051994800519948,
+      "p_value_holm": 0.155984401559844,
+      "significant": false
+    },
+    "bge-m3@100 ndcg@10": {
+      "difference": 0.026755718297831292,
+      "wins": 212,
+      "losses": 159,
+      "p_value": 0.0040995900409959,
+      "p_value_holm": 0.020497950204979503,
+      "significant": true
+    },
+    "bge-m3@100 mrr@10": {
+      "difference": 0.028638790907309437,
+      "wins": 143,
+      "losses": 122,
+      "p_value": 0.022497750224977502,
+      "p_value_holm": 0.08999100089991001,
+      "significant": false
+    }
+  },
+  "git_hash": "8e797c0f1ebdcc015ff4b87c81f91f785b2116b0",
+  "code_modified": false
+}
