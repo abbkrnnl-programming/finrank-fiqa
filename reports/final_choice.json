@@ -1,0 +1,11 @@
+{
+  "best_quality": "bge-m3@100",
+  "best_under_500ms": "bge-small",
+  "under_500ms": [
+    "bge-small",
+    "minilm@20"
+  ],
+  "baseline": "bge-small",
+  "git_hash": "479a7823ed72e8cefc64703a715db358f0423aab",
+  "code_modified": false
+}
