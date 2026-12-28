@@ -1,0 +1,38 @@
+{
+  "system": "bge-m3@100",
+  "config": {
+    "model": "BAAI/bge-reranker-v2-m3",
+    "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+    "depth": 100,
+    "first_stage": "bge-small"
+  },
+  "queries": 648,
+  "metrics": {
+    "ndcg@10": 0.43023014673083276,
+    "recall@100": 0.6962876758015647,
+    "mrr@10": 0.5165000979815796
+  },
+  "ci95": {
+    "ndcg@10": [
+      0.40229764556899883,
+      0.4584411856895205
+    ],
+    "recall@100": [
+      0.6679438388900195,
+      0.7244872466139827
+    ],
+    "mrr@10": [
+      0.4823718431559867,
+      0.5508516436409955
+    ]
+  },
+  "latency": "see reports/latency.json",
+  "index_mb": "same as bge-small",
+  "machine": {
+    "cpu": "Apple M2",
+    "macos": "27.3.1",
+    "device": "cpu"
+  },
+  "git_hash": "b63beb24cb5ab279839afb325d59ed27a4a1df9f",
+  "code_modified": false
+}

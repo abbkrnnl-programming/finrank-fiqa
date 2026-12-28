@@ -49,3 +49,4 @@ def test_compare_with_dense_counts_wins_and_skips_recall_for_rerankers() -> None
     assert "x recall@100" not in rows
     assert rows["rrf recall@100"]["difference"] == 0
     assert not rows["rrf ndcg@10"]["significant"]
+    json.dumps(rows)  # numpy numbers would fail here

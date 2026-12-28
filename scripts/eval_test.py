@@ -51,9 +51,9 @@ def compare_with_dense(runs: dict[str, Run], qrels: Qrels) -> dict[str, dict[str
             key = f"{name} {metric}"
             p_values[key] = randomization_test(scores, baseline[metric])
             rows[key] = {
-                "difference": sum(differences) / len(differences),
-                "wins": sum(d > 1e-12 for d in differences),
-                "losses": sum(d < -1e-12 for d in differences),
+                "difference": float(sum(differences) / len(differences)),
+                "wins": int(sum(d > 1e-12 for d in differences)),
+                "losses": int(sum(d < -1e-12 for d in differences)),
                 "p_value": p_values[key],
             }
     for key, p in holm(p_values).items():

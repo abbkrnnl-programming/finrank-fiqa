@@ -1,0 +1,57 @@
+{
+  "system": "convex",
+  "config": {
+    "fusion": "convex",
+    "alpha": 0.75,
+    "bm25": {
+      "k1": 0.9,
+      "b": 0.7,
+      "variant": "lucene",
+      "stopwords": "en",
+      "stemmer": "english",
+      "depth": 100,
+      "split": "dev"
+    },
+    "dense": {
+      "model": "BAAI/bge-small-en-v1.5",
+      "model_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+      "max_seq_length": 512,
+      "doc_prefix": "",
+      "dim": 384,
+      "query_prefix": "Represent this sentence for searching relevant passages: "
+    },
+    "depth": 100
+  },
+  "queries": 648,
+  "metrics": {
+    "ndcg@10": 0.42113547492144116,
+    "recall@100": 0.7054275200108533,
+    "mrr@10": 0.5032291054281796
+  },
+  "ci95": {
+    "ndcg@10": [
+      0.3921513027200014,
+      0.45016027078752435
+    ],
+    "recall@100": [
+      0.6769051893965088,
+      0.7331815066363677
+    ],
+    "mrr@10": [
+      0.468896574319028,
+      0.538557695840682
+    ]
+  },
+  "latency": {
+    "p50_ms": 15.899625002930406,
+    "p95_ms": 17.554378946806537
+  },
+  "index_mb": 118.951858,
+  "machine": {
+    "cpu": "Apple M2",
+    "macos": "27.3.1",
+    "device": "cpu"
+  },
+  "git_hash": "b63beb24cb5ab279839afb325d59ed27a4a1df9f",
+  "code_modified": false
+}
