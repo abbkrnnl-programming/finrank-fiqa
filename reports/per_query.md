@@ -15,7 +15,10 @@ answer is in dense's top 100, so no reranker could have helped.
 ## The 10 worst failures
 
 Lowest score first; among equal scores, the largest loss against dense first.
-Texts are cut after 700 characters.
+Texts are cut after 25 words. The document id finds the full text in BEIR FiQA.
+
+**Summary:** 4 missing label, 3 real mistake, 3 unclear. One person judged these, and they are the worst cases,
+so this is not a rate for the dataset.
 
 ### 1. Do I qualify for a personal 401-K Plan?
 
@@ -23,21 +26,21 @@ Query `1131`. bge-m3@100: 0.000, dense: 1.000.
 
 **Rank 1** (`289064`)
 
-> "If you are the sole owner (or just you and your spouse) and expect to be that way for a few years, consider the benefits of an individual 401(k). The contribution limits are higher than an IRA, and there are usually no fees involved. You can google ""Individual 401k"" and any of the major investment firms (Fidelity, Schwab, etc) will set one up free of charge. This option gives you a lot of freedom to decide how much money to put away without any plan management fees. The IRS site has all the details in an article titled One-Participant 401(k) Plans. Once you have employees, if you want to set up a retirement plan for them, you'll need to switch to a traditional, employer-sponsored 401k, wh [...]
+> "If you are the sole owner (or just you and your spouse) and expect to be that way for a few years, consider the benefits [...]
 
 **Rank 2** (`495980`)
 
-> "ASSUMING a person knows how to use and invest their money wisely, would it still be a bad idea to entirely disregard a 401k plan? Yes. A 401k, like an IRA, is a ""qualified plan"" and as such enjoys certain legal protections. For a Roth 401k, the taxes are paid now and the interest accumulates tax free, and withdrawals will be tax-free. Doing it on your own means that your own savings will have interest taxed as you earn it. For a traditional 401k, current savings are deducted from current earnings, and the withdrawals will be taxed. Doing it on your own loses the deferral of tax at this time. Generally, 401ks and IRAs are highly resistant to judgements in civil lawsuits. If you file for ba [...]
+> "ASSUMING a person knows how to use and invest their money wisely, would it still be a bad idea to entirely disregard a 401k plan? [...]
 
 **Rank 3** (`102345`)
 
-> Make sure you can really do what you plan on doing: Look at the maximum loan length and the maximum loan amount. From the IRS- retirement plans faqs regarding loans A qualified plan may, but is not required to provide for loans. If a plan provides for loans, the plan may limit the amount that can be taken as a loan. The maximum amount that the plan can permit as a loan is (1) the greater of $10,000 or 50% of your vested account balance, or (2) $50,000, whichever is less ... A plan that provides for loans must specify the procedures for applying for a loan and the repayment terms for the loan. Repayment of the loan must occur within 5 years, and payments must be made in substantially equal pa [...]
+> Make sure you can really do what you plan on doing: Look at the maximum loan length and the maximum loan amount. From the IRS- [...]
 
 **Labelled answer** (`367577`; bge-m3@100: rank 26, bge-small: rank 1)
 
-> "I'm not a tax lawyer, but from what I can tell it looks like you'd be eligible to use your contractor income to fund a Solo 401(k). http://www.irafinancialgroup.com/whatissolo401k.php ""To access these benefits an investor must meet two eligibility requirements: The presence of self employment activity. The absence of full-time employees."" And from the IRS itself (http://www.irs.gov/pub/irs-tege/forum08_401k.pdf)"
+> "I'm not a tax lawyer, but from what I can tell it looks like you'd be eligible to use your contractor income to fund a [...]
 
-**Why it failed:**
+**Why it failed:** Unclear. Rank 1 describes individual 401(k)s for sole owners, which partly answers the question. The labelled answer relies on contractor income, which the question doesn't mention.
 
 
 ### 2. Calculate how much interest I will pay given a creditcard balance and a monthly payment?
@@ -46,21 +49,21 @@ Query `5625`. bge-m3@100: 0.000, dense: 1.000.
 
 **Rank 1** (`117602`)
 
-> "Basically, your CC is (if normal) compounded monthly, based on a yearly APR. To calculate the amount of interest you'd pay on each of these accounts in a year, pull up a spreadsheet like Office Excel. Put in your current balance, then multiply it by the annual interest rate divided by 12, and add that quantity to the balance. Subtract any payment you make, and the result is your new balance. You can project this out for several months to get a good estimate of what you'll pay; in accounting or finance terms, what you're creating is an ""amortization table"". So, with a $10,000 balance, at 13.99% interest and making payments of $200/mo, the amortization table for one year's payments might lo [...]
+> "Basically, your CC is (if normal) compounded monthly, based on a yearly APR. To calculate the amount of interest you'd pay on each of these [...]
 
 **Rank 2** (`480586`)
 
-> Rule of thumb, the earlier you pay down your balance, the less interest you will accrue and the faster you will pay off the debt as a whole. But lets play with some real numbers here. You cited $5000 balance and a $750 payment, but with various bills and things adding onto the balance over the course of a month. Now if your purchases and payments add up to the same number, you are in a losing game, so for the sake of argument I am going to say you are putting $500 + interest on the card each month and making a $750 payment. We also need an interest rate to work with, I am going to use 1%/month and 30 day months to keep the math a bit easier to follow. You basically have two choices in this s [...]
+> Rule of thumb, the earlier you pay down your balance, the less interest you will accrue and the faster you will pay off the debt [...]
 
 **Rank 3** (`279845`)
 
-> "Credit Cards typically charge interest on money you borrow from them. They work in one of two ways. Most cards will not charge you any interest if you pay the balance in full each month. You typically have around 25 days (the ""grace period"") to pay that off. If that's the case, then you will use your credit card without any cost to yourself. However, if you do not pay it in full by that point, then you will owe 19.9% interest on the balance, typically from the day you charged the payment (so, retroactively). You'll also immediately begin owing interest on anything else you charge - typically, even if you do then pay the next month the entire balance on time. It's typically a ""daily"" rat [...]
+> "Credit Cards typically charge interest on money you borrow from them. They work in one of two ways. Most cards will not charge you any [...]
 
 **Labelled answer** (`217991`; bge-m3@100: rank 16, bge-small: rank 1)
 
-> At the end of each period, add the interest, in this case an easy 1%, and then subtract the payment. With less than 4 months to payoff, the interest here is about $21. Instead of trying to find credit card calculators, just use the more common mortgage calculator. The math is the same until the final month, when the credit card may handle accrued interest slightly differently. Edit - A finance calculator indicates 3.407 payments, or total payment of $1022.12, $22.12 is interest. (from my initial guess of $21 above)
+> At the end of each period, add the interest, in this case an easy 1%, and then subtract the payment. With less than 4 months [...]
 
-**Why it failed:**
+**Why it failed:** Missing label. Rank 1 explains exactly how to calculate the interest. The labelled answer uses amounts that aren't in the question.
 
 
 ### 3. Transferring money from One business checking to another business checking
@@ -69,7 +72,7 @@ Query `2`. bge-m3@100: 0.000, dense: 0.631.
 
 **Rank 1** (`246049`)
 
-> The simplest method is just to write a check from one account and deposit it in the other. If you are the owner of both accounts, you should be able to electronically deposit the check using their phone apps. Depending on the amount you are transfering, it may take a few days for the check to clear.
+> The simplest method is just to write a check from one account and deposit it in the other. If you are the owner of both [...]
 
 **Rank 2** (`472629`)
 
@@ -77,13 +80,13 @@ Query `2`. bge-m3@100: 0.000, dense: 0.631.
 
 **Rank 3** (`71569`)
 
-> You can move money in and out of the business at will, just keep track of every transaction. Ideally you'd use an accounting software like QuickBooks or similar. Create a Capital Contributions account and every time you put money into the business checking account record it as a Capital Contribution. Likewise, if you take money out of the business, it comes from your capital accounts. (You can create a separate Capital Distributions account in your accounting software, or just use a single account for contributions and distributions). Money coming in and out of those capital accounts is not taxable because you will pay taxes based on net earnings regardless of whether or not you have distrib [...]
+> You can move money in and out of the business at will, just keep track of every transaction. Ideally you'd use an accounting software like [...]
 
 **Labelled answer** (`308938`; bge-m3@100: rank 12, bge-small: rank 2)
 
-> "You should have separate files for each of the two businesses. The business that transfers money out should ""write check"" in its QB file. The business that receives money should ""make deposit"" in its QB file. (In QB you ""write check"" even when you make the payment by some other means like ACH.) Neither business should have the bank accounts of the other explicitly represented. On each side, you will also need to classify the payment as having originated from / gone to some other account - To know what's correct there, we'd need to know why your transferring the money in the first place and how you otherwise have your books established. I think that's probably beyond the scope of what' [...]
+> "You should have separate files for each of the two businesses. The business that transfers money out should ""write check"" in its QB file. The [...]
 
-**Why it failed:**
+**Why it failed:** Missing label. Rank 1 answers the question as written. The labelled answer is about QuickBooks, which the question doesn't mention.
 
 
 ### 4. How are credit unions initially financed
@@ -92,21 +95,21 @@ Query `4833`. bge-m3@100: 0.000, dense: 0.631.
 
 **Rank 1** (`269447`)
 
-> Credit unions are mutually-owned (i.e. customer owned) financial institutions that provide banking services. They take deposits from their members (customers) and loan them to other members. Members vote on a board of directors who manage operations. They are considered not-for-profit, but they pay interest on deposits. They get some preferential tax treatment and regulation and their deposits are insured by a separate organization if federally accredited. State-chartered credit unions don't have to maintain deposit insurance at all. Their charters specify who can join. They can be regionally based, employer based, or based on some other group with common interests. Regulators restrict them  [...]
+> Credit unions are mutually-owned (i.e. customer owned) financial institutions that provide banking services. They take deposits from their members (customers) and loan them to other [...]
 
 **Rank 2** (`528132`)
 
-> "Credit Unions turn a profit by lending money at a higher interest rate than their savings do, just like banks do. It is an amoral feat, completely parallel to any moral weights you have assigned to ""the system"". If the most favorable circumstance is you receiving access to capital, then you can easily achieve that with zero reservations about the system that granted it to you."
+> "Credit Unions turn a profit by lending money at a higher interest rate than their savings do, just like banks do. It is an amoral [...]
 
 **Rank 3** (`258581`)
 
-> Credit unions operate for the benefit of their depositors, who are the actual owners of the institution, whereas conventional banks operate for the benefit of their shareholders, who of course are not necessarily depositors. So credit unions will typically give a benefit or service for free if it is free or extremely cheap to them, whereas conventional banks will charge for it if they think it will not lose them depositors.
+> Credit unions operate for the benefit of their depositors, who are the actual owners of the institution, whereas conventional banks operate for the benefit of [...]
 
 **Labelled answer** (`203542`; bge-m3@100: rank 14, bge-small: rank 2)
 
-> ​Estimated Start-Up and Operating Costs in Chartering a Credit Union notes in part: Given the significant costs involved, most groups seek grant money and non-member deposits (if pre-approved for the low-income designation) to help subsidize the pre-chartering costs and annual operating expenses. Thus, in forming the union there would be the money from members and possible grants to ensure completion of the chartering process which is how one starts a CU in the US.
+> ​Estimated Start-Up and Operating Costs in Chartering a Credit Union notes in part: Given the significant costs involved, most groups seek grant money and non-member [...]
 
-**Why it failed:**
+**Why it failed:** Real mistake. The top results explain how credit unions operate, not how they are first financed.
 
 
 ### 5. Can I pay a loan under someone else's name? (assume the dispenser of the loan is malicious)
@@ -115,21 +118,21 @@ Query `2411`. bge-m3@100: 0.000, dense: 0.500.
 
 **Rank 1** (`453263`)
 
-> Is your name on the title at all? You may have (slightly) more leverage in that case, but co-signing any loans is not a good idea, even for a friend or relative. As this article notes: Generally, co-signing refers to financing, not ownership. If the primary accountholder fails to make payments on the loan or the retail installment sales contract (a type of auto financing dealers sell), the co-signer is responsible for those payments, or their credit will suffer. Even if the co-signer makes the payments, they’re still not the owner if their name isn’t on the title. The Consumer Finance Protection Bureau (CFPB) notes: If you co-sign a loan, you are legally obligated to repay the loan in full.  [...]
+> Is your name on the title at all? You may have (slightly) more leverage in that case, but co-signing any loans is not a good [...]
 
 **Rank 2** (`375821`)
 
-> Your first step is to talk to the current lender and ask about refinancing in the other person's name. The lender is free to say no, and if they think the other person is unlikely to pay it back, they won't refinance. If you're in this situation because the other person didn't qualify for a loan in the first place, the lender probably won't change their mind, but it's still worth asking. From the lender's point of view, you'll be selling the other person the car. If they qualify for a loan, it's as simple as getting the loan from a bank, then doing whatever is required by your state to sell a car between either private parties or between relatives (depending on who the other person is). The  [...]
+> Your first step is to talk to the current lender and ask about refinancing in the other person's name. The lender is free to say [...]
 
 **Rank 3** (`437574`)
 
-> I believe that your son will need to get a new loan for the car in his name only and use the proceeds of that loan to pay off the one you co-signed on. The only way that will happen is if he can find a lender willing to loan him the money based on his credit only. From the current lender's perspective, if your son isn't a good credit risk, then why would they let someone out of the loan who might be able to pay if your son defaults? If he is a good credit risk, then they, or someone else, should be willing to lend to him without you as co-signer. Also, as Dilip Sarwate mentioned, you might have to do something with the title, depending on whose name it is in.
+> I believe that your son will need to get a new loan for the car in his name only and use the proceeds of that [...]
 
 **Labelled answer** (`243735`; bge-m3@100: rank 36, bge-small: rank 3)
 
-> I don't think there's anything to worry about. TFS doesn't really care who's paying, as long as the loan is being paid as agreed. Of course you're helping your dad's credit history and not your own, but I doubt TFS would give back money just because it came from your bank account. A business may claim a payment wasn't made against the loan, but you'd have the records that you did in fact pay (keep those bank statements). In theory they could sue you, in practice you'd send them the proof and they'd investigate and find the misplaced money. THAT does happen sometimes; the wrong account is credited. If it did end up in court, again you'd win because you have proof you sent payments. Even if yo [...]
+> I don't think there's anything to worry about. TFS doesn't really care who's paying, as long as the loan is being paid as agreed. Of [...]
 
-**Why it failed:**
+**Why it failed:** Real mistake. The top results are about co-signing and refinancing. The labelled answer says whether you can pay someone else's loan and how to protect yourself.
 
 
 ### 6. What forms do I need to fill out for a super basic LLC closing?
@@ -138,21 +141,21 @@ Query `440`. bge-m3@100: 0.000, dense: 0.500.
 
 **Rank 1** (`331248`)
 
-> Forms for the Colorado LLCs are online. You can find the link to the dissolution form here, and instructions here. IRS instructions are here. That's what they want: To close your business account, send us a letter that includes the complete legal name of the entity, the EIN, the business address and the reason you wish to close your account. If you have a copy of the EIN Assignment Notice that was issued when your EIN was assigned, include that when you write to us at: Internal Revenue Service Cincinnati, Ohio 45999 Everything is pretty straight forward. Note that you might be required to file a initial/final tax return if you had any transactions.
+> Forms for the Colorado LLCs are online. You can find the link to the dissolution form here, and instructions here. IRS instructions are here. That's [...]
 
 **Rank 2** (`271772`)
 
-> Since you both are members of the LLC - it is not a single-member LLC, thus you have to file the tax return on behalf of the LLC (I'm guessing you didn't elect corporate treatment, so you would be filing 1065, which is the default). You need to file form 4868 on behalf of yourselves as individuals, and form 7004 on behalf of the LLC as the partnership. Since the LLC is disregarded (unless you explicitly chose it not to be, which seems not to be the case) the taxes will in fact flow to your individual return(s), but the LLC will have to file the informational return on form 1065 and distribute K-1 forms to each of you. So you wouldn't pay additional estimated taxes with the extension, as you  [...]
+> Since you both are members of the LLC - it is not a single-member LLC, thus you have to file the tax return on behalf [...]
 
 **Rank 3** (`121393`)
 
-> "I work in the legal services industry, selling these products for a competitor of theirs who shall remain nameless. The LLC filing itself in most cases is a simple fill in the blank form. You can likely file yourself either online or through the mail, depending on the state. Only a handful require an original document. You can apply for the EIN for free on the IRS website and usually have it within a few minutes. If you already have someone assisting with your annual LLC taxes you wouldn't need their services for that either. If their compliance kit involves any business licensing research, it may be worthwhile - but you can also order those services a la carte from vendors like LLX and Bus [...]
+> "I work in the legal services industry, selling these products for a competitor of theirs who shall remain nameless. The LLC filing itself in most [...]
 
 **Labelled answer** (`34087`; bge-m3@100: rank 15, bge-small: rank 3)
 
-> If it is a sole proprietorship and you didn't make another mistake by explicitly asking the IRS to treat it as a corporation - there are no IRS forms to fill. You'll need to dissolve the LLC with your State, though, check the State's department of State/Corporations (depending on the State, the names of the departments dealing with business entities vary).
+> If it is a sole proprietorship and you didn't make another mistake by explicitly asking the IRS to treat it as a corporation - there [...]
 
-**Why it failed:**
+**Why it failed:** Unclear. Rank 1 gives real closing steps, but only for Colorado. The labelled answer assumes a sole proprietorship, which the question doesn't mention.
 
 
 ### 7. As a Brit, how do I invest in US ETFs
@@ -161,21 +164,21 @@ Query `9288`. bge-m3@100: 0.000, dense: 0.500.
 
 **Rank 1** (`94477`)
 
-> Usually, you can buy ETFs through brokerages. I looked at London to see if there's any familiar brokerage names, and it appears that the address below is to Fidelity Investments Worldwide and their site indicates that you can buy securities. Any brokerage, in theory, should allow you to invest in securities. You could always call and ask if they allow you to invest in ETFs. Some brokerages may also allow you to purchase securities in other countries; for instance, some of the firms in the U.S. allow investors to invest in the ETF HK:2801, which is not a U.S. ETF. Many countries have ETF securities available to local and foreign investors. This site appears to help point people to brokers in  [...]
+> Usually, you can buy ETFs through brokerages. I looked at London to see if there's any familiar brokerage names, and it appears that the address [...]
 
 **Rank 2** (`551809`)
 
-> Any large stockbroker will offer trading in US securities. As a foreign national you will be required to register with the US tax authorities (IRS) by completing and filing a W-8BEN form and pay US withholding taxes on any dividend income you receive. US dividends are paid net of withholding taxes, so you do not need to file a US tax return. Capital gains are not subject to US taxes. Also, each year you are holding US securities, you will receive a form from the IRS which you are required to complete and return. You will also be required to complete and file forms for each of the exchanges you wish to received market price data from. Trading will be restricted to US trading hours, which I be [...]
+> Any large stockbroker will offer trading in US securities. As a foreign national you will be required to register with the US tax authorities (IRS) [...]
 
 **Rank 3** (`535340`)
 
-> "As user quid states in his answer, all you need to do is open an account with a stock broker in order to gain access to the world's stock markets. If you are currently banking with one of the six big bank, then they will offer stockbroking services. You can shop around for the best commission rates. If you wish to manage your own investments, then you will open a ""self-directed"" account. You can shelter your investments from all taxation by opening a TFSA account with your stock broker. Currently, you can add $5,500 per year to your TFSA. Unused allowances from previous years can still be used. Thus, if you have not yet made any TFSA contributions, you can add upto $46,500 to your TFSA an [...]
+> "As user quid states in his answer, all you need to do is open an account with a stock broker in order to gain access [...]
 
 **Labelled answer** (`168841`; bge-m3@100: rank 65, bge-small: rank 3)
 
-> Vanguard has just recently started listing its funds in London but it doesn't look like the High Dividend Yield ETF is available yet. You'll need to either get a broker who can trade on the U.S. markets (there might be tax and exchange rate complications), or wait until Vanguard lists this stock on the London exchange.
+> Vanguard has just recently started listing its funds in London but it doesn't look like the High Dividend Yield ETF is available yet. You'll need [...]
 
-**Why it failed:**
+**Why it failed:** Missing label. Rank 2 explains how a foreign investor buys US securities and what tax form is needed. The labelled answer is about one Vanguard fund.
 
 
 ### 8. why is buying trading-stock from cash not regarded as an expense?
@@ -184,21 +187,21 @@ Query `530`. bge-m3@100: 0.000, dense: 0.431.
 
 **Rank 1** (`67006`)
 
-> For stocks, I would not see these as profiting at the expense of another individual. When you purchase/trade stocks, you are exchanging items of equal market value at the time of the trade. Both parties are getting a fair exchange when the transaction happens. If you buy a house, the seller has not profited at your expense. You have exchanged goods at market prices. If your house plummets in value and you lose $100k, it is not the sellers fault that you made the decision to purchase. The price was fair when you exchanged the goods. Future prices are speculative, so both parties must perform due diligence to make sure the exchange aligns with their interests. Obviously, this is barring any so [...]
+> For stocks, I would not see these as profiting at the expense of another individual. When you purchase/trade stocks, you are exchanging items of equal [...]
 
 **Rank 2** (`272117`)
 
-> There are a few reasons, dependent on the location of the company. The first, as you mentioned is that it means that the employee is invested in the companies success - in theory this should motivate the employee to work hard in order to increase the value of their holdings. Sometimes these have a vestment period which requires that they hold the stock for a certain amount of time before they are able to sell, and that they continue working at the company for a certain amount of time. The second, is that unlike cash, providing stocks doesn't come out of the companies liquid cash. While it is still an expense and does devalue the shares of other shareholders, it doesn't effect the daily worki [...]
+> There are a few reasons, dependent on the location of the company. The first, as you mentioned is that it means that the employee is [...]
 
 **Rank 3** (`151871`)
 
-> "Their is no arbitrage opportunity with ""buying dividends."" You're buying a taxable event. This is a largely misunderstood topic. The stock always drops by the amount if the dividend on the ex date. The stock opens that day trading ""ex"" (excluding) the dividend. It then pays out later based in the shareholders on record. There is a lot of talk about price movement and value here. That can happen but it's from trading not from the dividend per se. Yes sometimes you do see a stock pop the day prior to ex date because people are buying the stock for the dividend but the trading aspect of a stock is determined by supply and demand from people trading the stock. The dividends are paid out fro [...]
+> "Their is no arbitrage opportunity with ""buying dividends."" You're buying a taxable event. This is a largely misunderstood topic. The stock always drops by the [...]
 
 **Labelled answer** (`393483`; bge-m3@100: rank 18, bge-small: rank 4)
 
-> Because the stock still has the same value as the money paid for it - you are just exchanging one asset for another (of course the stock value starts to change immediately, but for the accounting the fictional value is the buying price). For the accounting, it is similar to changing a 100$ bill in five 20$ bills - same value, still assets.
+> Because the stock still has the same value as the money paid for it - you are just exchanging one asset for another (of course [...]
 
-**Why it failed:**
+**Why it failed:** Real mistake. The results share words like "stock" and "expense", but none explains that buying stock swaps one asset for another.
 
 
 ### 9. Can I pay estimated taxes based on last year's taxes if I anticipate more income this year?
@@ -207,21 +210,21 @@ Query `745`. bge-m3@100: 0.000, dense: 0.431.
 
 **Rank 1** (`127974`)
 
-> There is a shortcut you can use when calculating federal estimated taxes. Some states may allow the same type of estimation, but I know at least one (my own--Illinois) that does not. The shortcut: you can completely base your estimated taxes for this year on last year's tax return and avoid any underpayment penalty. A quick summary can be found here (emphasis mine): If your prior year Adjusted Gross Income was $150,000 or less, then you can avoid a penalty if you pay either 90 percent of this year's income tax liability or 100 percent of your income tax liability from last year (dividing what you paid last year into four quarterly payments). This rule helps if you have a big spike in income  [...]
+> There is a shortcut you can use when calculating federal estimated taxes. Some states may allow the same type of estimation, but I know at [...]
 
 **Rank 2** (`499502`)
 
-> "It's likely you don't have to make estimated tax payments if this is your first year of contracting (extra income), and your existing salary is already having taxes withheld. If you look at the 1040-ES: General Rule In most cases, you must pay estimated tax for 2014 if both of the following apply. This is easier to understand if you look at the worksheet. Look at line 14b/14c and the associated instructions. 14b is your required annual payment based on last year's tax. 14c is the lesser of that number and 14a, so 14b is your ""worst case"". 14c is the amount of tax you need to prepay (withholding counts as prepayment). I'm going to apply this to your situation based on my understanding, bec [...]
+> "It's likely you don't have to make estimated tax payments if this is your first year of contracting (extra income), and your existing salary is [...]
 
 **Rank 3** (`308113`)
 
-> Havoc P's answer is good (+1). Also don't forget the other aspects of business income: state filing fees, county/city filing fees, business licenses, etc. Are there any taxes you have to collect from your customers? If you expect to make more this year, then you should make estimated quarterly tax payments. The first one for 2011 is due around the same time as your federal income tax filing.
+> Havoc P's answer is good (+1). Also don't forget the other aspects of business income: state filing fees, county/city filing fees, business licenses, etc. Are [...]
 
 **Labelled answer** (`191965`; bge-m3@100: rank 12, bge-small: rank 4)
 
-> You're interpreting this correctly. Furthermore, if your total tax liability is less than $1000, you can not pay estimates at all, just pay at the tax day. See this safe harbor rule in the IRS publication 17: General rule. In most cases, you must pay estimated tax for 2016 if both of the following apply. You expect to owe at least $1,000 in tax for 2016, after subtracting your withholding and refundable credits. You expect your withholding plus your refundable credits to be less than the smaller of: 90% of the tax to be shown on your 2016 tax return, or 100% of the tax shown on your 2015 tax return (but see Special rules for farmers, fishermen, and higher income taxpayers , later). Your 2015 [...]
+> You're interpreting this correctly. Furthermore, if your total tax liability is less than $1000, you can not pay estimates at all, just pay at the [...]
 
-**Why it failed:**
+**Why it failed:** Missing label. Rank 1 answers almost exactly, including the rule about using last year's tax.
 
 
 ### 10. Question about being a resident
@@ -230,26 +233,26 @@ Query `5554`. bge-m3@100: 0.000, dense: 0.376.
 
 **Rank 1** (`121551`)
 
-> "You owe taxes to the state where you earned the income, and also to the state where you physically live. Most, maybe all, states have laws that let you claim credits for taxes paid to other states so that you're not paying double taxes by living in one state while working in another. Most states have deals with all their neighboring states so that you only have to file taxes in one. For example, I live in Michigan, and Michigan borders Ohio. Lots of people who live near the border live in one state but work in the other. So the two have a deal that anyone who lives in Michigan but works in Ohio just has to file a Michigan tax return and pay Michigan taxes, and anyone who lives in Ohio and w [...]
+> "You owe taxes to the state where you earned the income, and also to the state where you physically live. Most, maybe all, states have [...]
 
 **Rank 2** (`506755`)
 
-> "1040 or 1040NR depends on whether you are a resident alien or nonresident alien -- 1040/1040A/1040EZ for resident aliens, and 1040NR/1040NR-EZ for nonresident aliens. Determining whether you are a resident is somewhat complex, and there is not enough information in your question to determine it. Publication 519 is the guide for taxes for aliens. (It hasn't been updated for 2014 yet, so mentally shift all the years in the publication up by one year when you read it.) Since you don't have a green card, whether you are a resident is determined by the Substantial Presence Test. The test says that if (the number of days you were in the U.S. in 2014) + 1/3 of (the number of days you were in the U [...]
+> "1040 or 1040NR depends on whether you are a resident alien or nonresident alien -- 1040/1040A/1040EZ for resident aliens, and 1040NR/1040NR-EZ for nonresident aliens. Determining [...]
 
 **Rank 3** (`518624`)
 
-> "The other answer has mentioned ""factual resident"", and you have raised the existence of a U.S./Canada tax treaty in your comment, and provided a link to a page about determining residency. I'd like to highlight part of the first link: You are a factual resident of Canada for tax purposes if you keep significant residential ties in Canada while living or travelling outside the country. The term factual resident means that, although you left Canada, you are still considered to be a resident of Canada for income tax purposes. Notes If you have established ties in a country that Canada has a tax treaty with and you are considered to be a resident of that country, but you are otherwise a factu [...]
+> "The other answer has mentioned ""factual resident"", and you have raised the existence of a U.S./Canada tax treaty in your comment, and provided a link [...]
 
 **Labelled answer** (`149692`; bge-m3@100: rank 24, bge-small: rank 21)
 
-> One thing to consider besides what rules Oregon has, is what rules your old state have. Of course the lack of income tax in Nevada means that most people are trying to convince their new state they are still a resident of Nevada. You are a full-year Oregon resident if you live in Oregon all year. You are also a full-year Oregon resident, even if you live outside Oregon, if all of the following are true: Part-year resident: You are a part-year resident if you moved into or out of Oregon during the tax year. The requirement for financial life means that you should: change all your Nevada banks to Oregon banks; Change all your mail to Oregon; Sell any property or end any leases you have in Neva [...]
+> One thing to consider besides what rules Oregon has, is what rules your old state have. Of course the lack of income tax in Nevada [...]
 
 **Labelled answer** (`159983`; bge-m3@100: rank 36, bge-small: rank 3)
 
-> I am assuming you are asking for Tax purposes. In Oregon, there is a distinction between Full-Year and Partial-Year residency for Tax purposes. You are most likely considered a Partial-Year resident since you moved into the state last year. However, there are also special conditions under which you might be considered a Full-Year resident, so check out the state's tax residency rules here
+> I am assuming you are asking for Tax purposes. In Oregon, there is a distinction between Full-Year and Partial-Year residency for Tax purposes. You are [...]
 
 **Labelled answer** (`486965`; bge-m3@100: rank 26, bge-small: rank 9)
 
-> This sort of involves personal finance, and sort of not. But it's an interesting question, so let's call it on topic? Short answer: yes. Long answer: it depends who's asking. If you're trying to qualify for in-state tuition, for example, you need to have been in state for a certain amount of time. For tax purposes, the first year you move to a new state you need to file part-time resident returns in your previous and current state of residency
+> This sort of involves personal finance, and sort of not. But it's an interesting question, so let's call it on topic? Short answer: yes. Long [...]
 
-**Why it failed:**
+**Why it failed:** Unclear. The question doesn't say which state or what kind of residency. The labelled answers assume Oregon.

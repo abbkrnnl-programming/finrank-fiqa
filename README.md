@@ -97,13 +97,16 @@ because of it: choosing by TEST scores would make them unreliable.
 
 - **Incomplete labels.** TEST has 1,706 labels for 648 queries, about 2.6 per query, and
   nobody checked all 57,600 documents. A good answer without a label counts as wrong. This can punish
-  a better system, and absolute scores may be too low.
+  a better system, and absolute scores may be too low. Of the reranker's ten worst DEV failures, one
+  person judged 4 as missing labels, 3 as real mistakes and 3 as unclear; these are the worst cases,
+  so this is not a rate for the dataset.
 - **Licence conflict.** The [FiQA organisers](https://sites.google.com/view/fiqa/home) allow
   non-commercial use only, while the [BEIR copy](https://huggingface.co/datasets/BeIR/fiqa) is marked
   CC BY-SA 4.0, which allows commercial use. We follow the stricter terms: research and learning only.
-  `reports/per_query.md` quotes short excerpts from the dataset.
+  The dataset itself is not in this repository. `reports/per_query.md` quotes at most 25 words of a
+  document, with its id.
 - **One dataset, one domain.** The results may not hold for other collections.
-- **Close results.** The choice between rerank depths rests on differences of 0.003 nDCG@10 on DEV.
+- **Close results.** The choice between rerank depths rests on differences of at most 0.003 nDCG@10 on DEV.
 - **Latency depends on the machine.** These times are for one laptop CPU.
 - **Truncation.** The models read at most 512 tokens, so the end of long answers is ignored.
 

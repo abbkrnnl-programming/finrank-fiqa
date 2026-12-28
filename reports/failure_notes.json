@@ -1,0 +1,42 @@
+{
+  "1131": {
+    "verdict": "Unclear",
+    "note": "Rank 1 describes individual 401(k)s for sole owners, which partly answers the question. The labelled answer relies on contractor income, which the question doesn't mention."
+  },
+  "5625": {
+    "verdict": "Missing label",
+    "note": "Rank 1 explains exactly how to calculate the interest. The labelled answer uses amounts that aren't in the question."
+  },
+  "2": {
+    "verdict": "Missing label",
+    "note": "Rank 1 answers the question as written. The labelled answer is about QuickBooks, which the question doesn't mention."
+  },
+  "4833": {
+    "verdict": "Real mistake",
+    "note": "The top results explain how credit unions operate, not how they are first financed."
+  },
+  "2411": {
+    "verdict": "Real mistake",
+    "note": "The top results are about co-signing and refinancing. The labelled answer says whether you can pay someone else's loan and how to protect yourself."
+  },
+  "440": {
+    "verdict": "Unclear",
+    "note": "Rank 1 gives real closing steps, but only for Colorado. The labelled answer assumes a sole proprietorship, which the question doesn't mention."
+  },
+  "9288": {
+    "verdict": "Missing label",
+    "note": "Rank 2 explains how a foreign investor buys US securities and what tax form is needed. The labelled answer is about one Vanguard fund."
+  },
+  "530": {
+    "verdict": "Real mistake",
+    "note": "The results share words like \"stock\" and \"expense\", but none explains that buying stock swaps one asset for another."
+  },
+  "745": {
+    "verdict": "Missing label",
+    "note": "Rank 1 answers almost exactly, including the rule about using last year's tax."
+  },
+  "5554": {
+    "verdict": "Unclear",
+    "note": "The question doesn't say which state or what kind of residency. The labelled answers assume Oregon."
+  }
+}

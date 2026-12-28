@@ -2,9 +2,11 @@
 
 Uses DEV on purpose: reading individual TEST failures and then improving the system would turn
 TEST into a second dev set. reports/test_comparison.json has the TEST wins and losses as counts.
+The hand-written verdicts on the worst failures come from reports/failure_notes.json.
 """
 
 import json
+from collections import Counter
 
 from finrank.data import load_corpus, load_qrels, load_queries
 from finrank.evaluate import per_query_scores, rank_documents
@@ -12,13 +14,14 @@ from finrank.runs import ROOT, load_run
 from finrank.selection import BASELINE
 
 WORST = 10
-MAX_CHARS = 700
+MAX_WORDS = 25  # short on purpose: the dataset's licence is unclear, see README
+VERDICTS = ("Missing label", "Real mistake", "Unclear")
 
 
 def quote(text: str) -> str:
-    """One Markdown quote without line breaks, cut to a readable length."""
-    text = " ".join(text.split())
-    return "> " + (text if len(text) <= MAX_CHARS else text[:MAX_CHARS] + " [...]")
+    """One Markdown quote without line breaks, cut to a few words."""
+    words = text.split()
+    return "> " + " ".join(words[:MAX_WORDS]) + (" [...]" if len(words) > MAX_WORDS else "")
 
 
 def position(ranking: list[str], doc_id: str) -> str:
@@ -28,6 +31,14 @@ def position(ranking: list[str], doc_id: str) -> str:
 def worst_queries(system: dict[str, float], dense: dict[str, float], count: int) -> list[str]:
     """Lowest nDCG@10 first; among equals, the largest loss against dense first."""
     return sorted(system, key=lambda q: (system[q], system[q] - dense[q], q))[:count]
+
+
+def summary(notes: dict[str, dict[str, str]]) -> str:
+    """How often each verdict was given, for example '4 missing label, 3 real mistake'."""
+    counts = Counter(note["verdict"] for note in notes.values())
+    if unknown := counts.keys() - set(VERDICTS):
+        raise ValueError(f"unknown verdicts: {unknown}")
+    return ", ".join(f"{counts[verdict]} {verdict.lower()}" for verdict in VERDICTS)
 
 
 def main() -> None:
@@ -43,6 +54,11 @@ def main() -> None:
     losses = [d for d in change.values() if d < -1e-12]
     zero = [q for q in qrels if system[q] == 0]
     unreachable = [q for q in zero if not set(rankings[BASELINE][q]) & qrels[q].keys()]
+
+    worst = worst_queries(system, dense, WORST)
+    notes = json.loads((ROOT / "reports" / "failure_notes.json").read_text())
+    if notes.keys() != set(worst):
+        raise SystemExit("reports/failure_notes.json does not match the worst queries.")
 
     lines = [
         f"# {name} against {BASELINE}, query by query (DEV)",
@@ -62,9 +78,12 @@ def main() -> None:
         f"## The {WORST} worst failures",
         "",
         "Lowest score first; among equal scores, the largest loss against dense first.",
-        f"Texts are cut after {MAX_CHARS} characters.",
+        f"Texts are cut after {MAX_WORDS} words. The document id finds the full text in BEIR FiQA.",
+        "",
+        f"**Summary:** {summary(notes)}. One person judged these, and they are the worst cases,",
+        "so this is not a rate for the dataset.",
     ]
-    for number, q in enumerate(worst_queries(system, dense, WORST), start=1):
+    for number, q in enumerate(worst, start=1):
         lines += ["", f"### {number}. {queries[q]}", ""]
         lines += [f"Query `{q}`. {name}: {system[q]:.3f}, dense: {dense[q]:.3f}.", ""]
         for rank, doc_id in enumerate(rankings[name][q][:3], start=1):
@@ -74,9 +93,9 @@ def main() -> None:
             where = ", ".join(f"{n}: {position(rankings[n][q], doc_id)}" for n in (name, BASELINE))
             text = quote(corpus[doc_id]) if doc_id in corpus else "> (empty document)"
             lines += [f"**Labelled answer** (`{doc_id}`; {where})", "", text, ""]
-        lines += ["**Why it failed:**", ""]
+        lines += [f"**Why it failed:** {notes[q]['verdict']}. {notes[q]['note']}", ""]
     (ROOT / "reports" / "per_query.md").write_text("\n".join(lines).rstrip() + "\n")
-    print("\n".join(lines[:20]))
+    print("\n".join(lines[:21]))
 
 
 if __name__ == "__main__":

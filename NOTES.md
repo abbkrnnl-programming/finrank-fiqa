@@ -231,3 +231,21 @@ Dense's top 100 for dev and test were already saved in `runs/bge-small_dev.trec`
 - Ten queries are too few for a p95: it would be almost the slowest query. We report the maximum and say so.
 - Latency on battery or with other apps open is not reliable. `scripts/measure_latency.py` refuses to run on battery.
 - FiQA has a licence conflict: its organisers allow non-commercial use only, but the BEIR copy says CC BY-SA 4.0.
+
+## 7. Judging the worst failures
+
+**What.** One person read the ten worst dev failures of the final reranker and gave each a verdict: 4 missing label, 3 real mistake, 3 unclear. The verdicts are in `reports/failure_notes.json`, and `scripts/per_query.py` puts them into `reports/per_query.md`.
+
+**Why.** nDCG@10 only says that no labelled answer is in the top 10. It cannot say whether the results are bad or the labels are incomplete. Only reading them can.
+
+**What it means.**
+
+- *Missing label:* a top result answers the question, but nobody labelled it, so it counts as wrong.
+- *Real mistake:* the results share the topic or words of the question, but do not answer it.
+- *Unclear:* the question leaves out something the labelled answer depends on.
+- These are the ten worst cases, judged by one person. Do not say "40% of the labels are missing": that would need a random sample and more than one judge.
+
+**Pitfalls.**
+
+- Notes typed into a generated file are lost when it is generated again. That is why they have their own file.
+- The report quotes at most 25 words per document, because the licence of the dataset is unclear.
