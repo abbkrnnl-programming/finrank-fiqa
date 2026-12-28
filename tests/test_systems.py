@@ -1,6 +1,8 @@
+import numpy as np
 import pytest
 
 from finrank import systems
+from finrank.evaluate import rank_documents
 
 CORPUS = {"tax": "How dividends are taxed", "loan": "A mortgage is a loan for a house"}
 
@@ -35,3 +37,15 @@ def test_summarize() -> None:
     summary = systems.summarize({"q": {"a": 1.0}}, {"q": {"a": 1}})
     assert summary["metrics"]["ndcg@10"] == pytest.approx(1.0)
     assert summary["queries"] == 1
+
+
+def test_reranked_system_runs_the_whole_pipeline(monkeypatch: pytest.MonkeyPatch) -> None:
+    corpus = {f"d{i:02}": str(i) for i in range(30)}
+    first = systems.System({}, 7, lambda text: {d: 1 - i / 100 for i, d in enumerate(corpus)})
+    monkeypatch.setattr(systems.rerank, "load_model", lambda name: None)
+    monkeypatch.setattr(
+        systems.rerank, "predict", lambda _, pairs: np.array([float(d) for _, d in pairs])
+    )
+    ranking = rank_documents(systems.reranked_system(first, corpus, "minilm@20").search("q"))
+    assert ranking[:2] == ["d19", "d18"]
+    assert ranking[19:22] == ["d00", "d20", "d21"]

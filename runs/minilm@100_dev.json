@@ -1,0 +1,14 @@
+{
+  "system": "minilm@100_dev",
+  "config": {
+    "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+    "depth": 100,
+    "first_stage": "bge-small",
+    "split": "dev"
+  },
+  "seed": null,
+  "timing": {},
+  "git_hash": "86c3bf559655d8ec3305cb9ec923aa0830b5b8d2",
+  "code_modified": false
+}

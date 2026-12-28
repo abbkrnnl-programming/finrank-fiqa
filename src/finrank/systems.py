@@ -13,8 +13,15 @@ from typing import Any
 import bm25s
 import numpy as np
 
-from finrank import bm25, dense, fusion
-from finrank.evaluate import Qrels, Run, bootstrap_ci, mean_scores, per_query_scores
+from finrank import bm25, dense, fusion, rerank
+from finrank.evaluate import (
+    Qrels,
+    Run,
+    bootstrap_ci,
+    mean_scores,
+    per_query_scores,
+    rank_documents,
+)
 from finrank.runs import ROOT
 
 WARMUP_QUERIES = 20
@@ -136,15 +143,35 @@ BUILDERS: dict[str, Callable[[dict[str, str]], System]] = {
 }
 
 
-def timed_run(system: System, queries: dict[str, str]) -> tuple[Run, dict[str, float]]:
-    """Answer queries one by one, as a user would send them, and measure each."""
-    for text in list(queries.values())[:WARMUP_QUERIES]:
+def reranked_system(first_stage: System, corpus: dict[str, str], name: str) -> System:
+    """The full pipeline: encode the query, search, then rerank the best documents."""
+    model_name, depth = rerank.SYSTEMS[name]
+    model = rerank.load_model(model_name)
+
+    def search(text: str) -> dict[str, float]:
+        found = first_stage.search(text)
+        head = rank_documents(found)[:depth]
+        scores = rerank.predict(model, [(text, corpus[doc_id]) for doc_id in head])
+        return rerank.rerank(found, dict(zip(head, scores.tolist(), strict=True)), depth)
+
+    config = rerank.CONFIG["rerankers"][model_name] | {"depth": depth}
+    return System(config, first_stage.index_bytes, search)
+
+
+def query_times(system: System, queries: dict[str, str], warmup: int) -> tuple[Run, list[float]]:
+    """Answer queries one by one, as a user would send them. Times are in milliseconds."""
+    for text in list(queries.values())[:warmup]:
         system.search(text)  # the first calls are slower and are not measured
     run, milliseconds = {}, []
     for query_id, text in queries.items():
         start = time.perf_counter()
         run[query_id] = system.search(text)
         milliseconds.append((time.perf_counter() - start) * 1000)
+    return run, milliseconds
+
+
+def timed_run(system: System, queries: dict[str, str]) -> tuple[Run, dict[str, float]]:
+    run, milliseconds = query_times(system, queries, WARMUP_QUERIES)
     p50, p95 = np.percentile(milliseconds, [50, 95])
     return run, {"p50_ms": float(p50), "p95_ms": float(p95)}
 

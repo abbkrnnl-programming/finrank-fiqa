@@ -1,0 +1,14 @@
+{
+  "system": "bge-m3@50_dev",
+  "config": {
+    "model": "BAAI/bge-reranker-v2-m3",
+    "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+    "depth": 50,
+    "first_stage": "bge-small",
+    "split": "dev"
+  },
+  "seed": null,
+  "timing": {},
+  "git_hash": "86c3bf559655d8ec3305cb9ec923aa0830b5b8d2",
+  "code_modified": false
+}
