@@ -1,0 +1,154 @@
+# finrank-fiqa
+
+Search over financial questions and answers: keyword search, dense retrieval, fusion and
+cross-encoder reranking on [BEIR FiQA-2018](https://huggingface.co/datasets/BeIR/fiqa), with an
+evaluation that is meant to be trusted. 57,600 documents, human relevance labels, and a test set
+that was used once per system.
+
+**In short**
+
+- Dense retrieval (bge-small) is much better than BM25 and answers in about 11 ms on a laptop CPU.
+- A large cross-encoder (bge-reranker-v2-m3) improves the ranking further, but needs about 22
+  seconds per query on that CPU, far too slow for live search.
+- Popular defaults did not help here: RRF fusion was significantly worse than dense alone, and the
+  small MiniLM reranker scored lower at every depth (on DEV, significantly at depth 100).
+
+## Results on TEST (648 queries)
+
+<!-- results:start -->
+| System | nDCG@10 (95% CI) | Published nDCG@10 | MRR@10 | Recall@100 | Latency p50 / p95 |
+|---|---|---|---|---|---|
+| BM25, default (k1 = 0.9, b = 0.4) | 0.238 (0.214–0.263) | 0.236 | 0.299 | 0.538 | – |
+| BM25, tuned (k1 = 0.9, b = 0.7) | 0.252 (0.228–0.277) | – | 0.311 | 0.548 | 3.2 ms / 3.4 ms |
+| **Dense: bge-small** (best under 500 ms) | 0.403 (0.375–0.432) | 0.403 | 0.488 | 0.696 | 10.9 ms / 12.2 ms |
+| RRF fusion (k = 60) | 0.376\* (0.350–0.404) | – | 0.445\* | 0.694 | 15.7 ms / 17.1 ms |
+| Convex fusion (alpha = 0.75) | 0.421\* (0.392–0.450) | – | 0.503 | 0.705 | 15.7 ms / 16.8 ms |
+| **Dense + bge-reranker-v2-m3**, depth 100 (best quality) | 0.430\* (0.402–0.458) | – | 0.517 | 0.696 | 22.04 s / max 23.38 s |
+<!-- results:end -->
+
+\* significantly different from dense alone (see below; Holm-adjusted p < 0.05). BM25 was not part of
+this test. On DEV, dense beat it clearly.
+
+- *Published nDCG@10* is for checking this pipeline, not our result:
+  [BEIR paper](https://arxiv.org/abs/2104.08663) for BM25 and the
+  [model card](https://huggingface.co/BAAI/bge-small-en-v1.5) for bge-small. "–" means that we have
+  no published score to compare with.
+- *Latency* is the full time for one query (encode, search, rerank) on an Apple M2 CPU, plugged in,
+  over 50 DEV queries. The reranker was timed on only 10, so its maximum is shown instead of p95.
+  BM25 default was not part of that measurement.
+- Reranking reorders dense's top 100, so it cannot change Recall@100.
+
+Paired randomization tests, corrected together with Holm's method:
+
+<!-- tests:start -->
+| Compared with dense alone | Metric | Difference | Wins / losses | p (Holm) | Significant? |
+|---|---|---|---|---|---|
+| RRF | nDCG@10 | -0.027 | 153 / 202 | 0.008 | **yes, worse** |
+| RRF | Recall@100 | -0.003 | 43 / 56 | 0.743 | no |
+| RRF | MRR@10 | -0.043 | 102 / 148 | 0.002 | **yes, worse** |
+| Convex fusion | nDCG@10 | +0.018 | 167 / 110 | 0.008 | **yes, better** |
+| Convex fusion | Recall@100 | +0.009 | 36 / 24 | 0.292 | no |
+| Convex fusion | MRR@10 | +0.015 | 103 / 73 | 0.156 | no |
+| bge-reranker-v2-m3 | nDCG@10 | +0.027 | 212 / 159 | 0.020 | **yes, better** |
+| bge-reranker-v2-m3 | MRR@10 | +0.029 | 143 / 122 | 0.090 | no |
+<!-- tests:end -->
+
+The two final systems were chosen on DEV by [rules committed beforehand](reports/selection_rules.md).
+Convex fusion missed significance on DEV (Holm-adjusted p = 0.053), so it was not a candidate. On TEST
+its gain is significant, for only about 5 ms of extra latency. We report this but do not change the choice
+because of it: choosing by TEST scores would make them unreliable.
+
+## Quality and latency (DEV, 500 queries)
+
+![nDCG@10 against median latency for ten systems](reports/quality_vs_latency.png)
+
+<!-- dev:start -->
+| System (DEV) | nDCG@10 | MRR@10 | Latency p50 / p95 |
+|---|---|---|---|
+| BM25 | 0.269 | 0.328 | 3.2 ms / 3.4 ms |
+| Dense | 0.409 | 0.488 | 10.9 ms / 12.2 ms |
+| RRF | 0.381 | 0.462 | 15.7 ms / 17.1 ms |
+| Convex | 0.427 | 0.510 | 15.7 ms / 16.8 ms |
+| minilm@20 | 0.399 | 0.471 | 0.31 s / 0.38 s |
+| minilm@50 | 0.390 | 0.460 | 0.59 s / 0.77 s |
+| minilm@100 | 0.383 | 0.453 | 1.18 s / 1.41 s |
+| bge-m3@20 | 0.452 | 0.537 | 5.09 s / max 5.50 s |
+| bge-m3@50 | 0.455 | 0.538 | 10.44 s / max 12.32 s |
+| bge-m3@100 | 0.455 | 0.528 | 22.04 s / max 23.38 s |
+<!-- dev:end -->
+
+`minilm@50` means: MiniLM reorders dense's top 50. The bge-m3 rows show the median and the maximum.
+
+- Reranking 20 documents gives nearly the quality of 100 at about a quarter of the latency.
+- MiniLM gets worse the more documents it reorders. It was trained on web search queries (MS MARCO),
+  which may not fit long financial answers. We did not test that explanation.
+
+[reports/per_query.md](reports/per_query.md) lists wins, losses and the ten worst failures.
+
+## How the evaluation is protected
+
+- All settings (BM25 parameters, fusion weight, rerank depth) are chosen on DEV.
+- Only `scripts/eval_test.py` can load test labels. It saves all rankings before it reads a label, and
+  refuses to evaluate a system twice.
+- Every result has a run file in `runs/` and a report in `reports/` with settings and git commit.
+- Kaggle output is accepted only if 50 items recomputed on this Mac match.
+
+## Limitations
+
+- **Incomplete labels.** TEST has 1,706 labels for 648 queries, about 2.6 per query, and
+  nobody checked all 57,600 documents. A good answer without a label counts as wrong. This can punish
+  a better system, and absolute scores may be too low.
+- **Licence conflict.** The [FiQA organisers](https://sites.google.com/view/fiqa/home) allow
+  non-commercial use only, while the [BEIR copy](https://huggingface.co/datasets/BeIR/fiqa) is marked
+  CC BY-SA 4.0, which allows commercial use. We follow the stricter terms: research and learning only.
+  `reports/per_query.md` quotes short excerpts from the dataset.
+- **One dataset, one domain.** The results may not hold for other collections.
+- **Close results.** The choice between rerank depths rests on differences of 0.003 nDCG@10 on DEV.
+- **Latency depends on the machine.** These times are for one laptop CPU.
+- **Truncation.** The models read at most 512 tokens, so the end of long answers is ignored.
+
+## What I learned from v1
+
+The predecessor, [fintrust-search](https://github.com/abbkrnnl-programming/fintrust-search), was a
+university team project: a search engine for Reddit finance posts, with a learned ranking model on top
+of BM25. (Numbers: [reports/fintrust_v1.json](reports/fintrust_v1.json), from commit `6fecae7`.)
+
+**Facts**
+
+- The relevance labels were not human judgments. A text rule made them: a post counted as relevant if
+  it contained the first word of the query, any other query word, and at least 20 words.
+- nDCG@10 rose from 0.072 (BM25) to 0.227 (full model), mostly because of the content features: BM25 plus
+  content alone reached 0.180.
+- Social features (p = 0.69) and author graph features (p = 0.35) gave no significant nDCG@10 gain.
+
+**Suspicion, not proven**
+
+- The content features may partly predict the labelling rule, because both are computed from the text
+  of the post. That would explain part of the gain. We never tested it.
+
+**Conclusion**
+
+- The score measured agreement with the rule, not real relevance. A better score did not show a better
+  search engine. That is why v2 uses human labels, keeps TEST apart, and checks known systems against
+  published scores first.
+
+## Run it
+
+Needs an Apple Silicon Mac, [uv](https://docs.astral.sh/uv/) and `brew install libomp`.
+
+```bash
+uv sync
+uv run pytest
+uv run python scripts/tune_bm25.py
+```
+
+The GPU steps are `kaggle/01_encode_corpus.ipynb` and `kaggle/02_rerank.ipynb`. Run them on Kaggle with
+"Run All" and import each zip:
+
+```bash
+uv run python scripts/import_kaggle.py ~/Downloads/finrank_01_encode_corpus.zip
+```
+
+Then `compare_dev.py`, `compare_fusion.py`, `compare_rerankers.py`, `measure_latency.py`,
+`choose_systems.py`, `eval_test.py`, `per_query.py` and `build_readme.py` in `scripts/` make the reports,
+in this order. [NOTES.md](NOTES.md) explains each step in plain language.

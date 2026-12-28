@@ -1,7 +1,12 @@
 # finrank-fiqa
 
 Hybrid retrieval + learning-to-rank on BEIR FiQA-2018 with honest evaluation.
-Successor of my old project fintrust-search (failed because heuristic labels leaked into content features).
+Successor of [fintrust-search](https://github.com/abbkrnnl-programming/fintrust-search) (commit `6fecae7`), a university team project. A local folder with the same name is a different version; do not use it.
+
+- **Fact:** its labels came from a text rule (first query word + any other query word + at least 20 words), not from human judgments.
+- **Fact:** nDCG@10 rose from 0.072 to 0.227, mostly from content features. Social (p = 0.69) and graph features (p = 0.35) gave no significant nDCG@10 gain.
+- **Suspicion, not proven:** content features may partly predict the labelling rule.
+- **Conclusion:** the score measured agreement with the rule, not real relevance. That is why this project uses human labels.
 
 **Hardware:** Apple Silicon Mac, 16 GB RAM, no CUDA. PyTorch runs on CPU locally (MPS does not work with our PyTorch on macOS 14). GPU steps run on Kaggle.
 
@@ -22,6 +27,9 @@ Successor of my old project fintrust-search (failed because heuristic labels lea
 - **Dense search** is exact NumPy search: normalized float32 vectors, dot product, `argpartition`, then sort. This replaces FAISS everywhere.
 - **BM25 baseline** for all later stages is the dev-tuned one (k1 = 0.9, b = 0.7, from `reports/bm25_tuning.json`), whatever its TEST score is.
 - **First stage** for reranking is bge-small alone, top 100, chosen on DEV (`reports/fusion_dev.json`). Fusion did not beat it significantly.
+- **Final systems**, chosen on DEV by `reports/selection_rules.md`: `bge-m3@100` (dense + bge-reranker-v2-m3 on the top 100) for best quality, dense alone under 500 ms. TEST has been used for them; do not change the choice because of TEST scores.
+- **README tables and plot** are generated: change a report, then run `scripts/build_readme.py`. Never type numbers into the tables.
+- **Error analysis** uses DEV queries only, never single TEST queries.
 - **LightGBM runs in its own process** and reads features saved to disk. Never import it together with PyTorch: their OpenMP copies crash or hang.
 - **Kaggle notebooks** live in `kaggle/`, are self-contained and work with "Run All". Each one must:
   - pin package versions and download the data itself;

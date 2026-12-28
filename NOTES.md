@@ -11,7 +11,7 @@ Plain-language log of what was built and why. One section per task.
 - *`src/` layout.* Tests import the installed package, not whatever is in the current folder, so packaging mistakes show up early.
 - *Separate `runs/` and `reports/`.* A run file stores the ranking a system produced. Metrics can always be recomputed from it, so every published number can be traced back.
 - *Dev for tuning, test once.* If you try many settings and keep the best one on test, the test score is partly luck and is too optimistic. Tuning on dev keeps test an honest estimate.
-- *Leakage lesson from fintrust-search.* Labels there came from heuristics that also fed the content features, so a model could score well by relearning the heuristic. Here labels come only from the FiQA qrels (query-document relevance judgements).
+- *Lesson from fintrust-search.* Labels there came from a text rule, not from people, so its score measured agreement with the rule. Content features may partly predict that rule; this is a suspicion, not proven (see section 6). Here labels come only from the FiQA qrels (query-document relevance judgements).
 
 **Key formula.** None yet. A TREC run file has one line per retrieved document: `query_id Q0 doc_id rank score system_name`.
 
@@ -184,3 +184,50 @@ Dense's top 100 for dev and test were already saved in `runs/bge-small_dev.trec`
 - Texts longer than 512 tokens are cut, so the end of long answers is not seen.
 - The 2.3 GB model download stalled silently halfway. Restarting it over plain HTTPS (`HF_HUB_DISABLE_XET=1`) worked. Checking the bytes on disk showed the stall; the progress bar did not.
 - The notebook was rehearsed on the Mac's CPU with 40 pairs per model, including an interruption, a resume and the import checks. The GPU itself is only tested by the 100-item check on Kaggle.
+
+## 6. Task 2B: rerankers, the final choice, and the README
+
+**What.** We imported the Kaggle scores (largest difference on 50 re-scored pairs per model: 0.000006), compared both rerankers with dense on dev, measured latency, chose the final systems by rules written beforehand, and evaluated them once on test.
+
+**Why write the rules first.** After seeing scores it is easy to invent a reason for the favourite. `reports/selection_rules.md` was committed before any reranker score was opened, so the choice cannot follow from the results by accident.
+
+**Dev results** (`reports/rerank_dev.json`, `reports/latency.json`). p is Holm-corrected over the 6 comparisons with dense. Latency is the full time for one query on the M2 CPU, plugged in.
+
+| System | nDCG@10 | p | Median latency |
+|---|---|---|---|
+| Dense alone | 0.409 | | 10.9 ms |
+| MiniLM, top 20 / 50 / 100 | 0.399 / 0.390 / 0.383 | 0.24 / 0.084 / 0.024 | 0.31 / 0.59 / 1.18 s |
+| bge-reranker-v2-m3, top 20 / 50 / 100 | 0.452 / 0.455 / 0.455 | 0.0006 each | 5.09 / 10.44 / 22.04 s |
+
+- *Best quality:* bge-reranker-v2-m3 on the top 100. It wins over depth 20 by only 0.003, for about four times the latency. The rule looks at quality only; for a real product, depth 20 would be the better deal.
+- *Best under 500 ms:* dense alone. MiniLM on 20 documents is fast enough but scores below dense.
+- A reranker is not automatically an improvement. MiniLM gets worse the more documents it may reorder: every extra document is another chance to push a good one down.
+
+**Test results** (`reports/test_comparison.json`, 648 queries, difference to dense alone at 0.403 nDCG@10 and 0.488 MRR@10).
+
+| System | nDCG@10 | p (Holm) | MRR@10 | p (Holm) |
+|---|---|---|---|---|
+| RRF | 0.376 | 0.008, worse | 0.445 | 0.002, worse |
+| Convex, alpha = 0.75 | 0.421 | 0.008, better | 0.503 | 0.156, not significant |
+| bge-reranker-v2-m3, top 100 | 0.430 | 0.020, better | 0.517 | 0.090, not significant |
+
+- The reranker's gain shrank from 0.046 on dev to 0.027 on test. It is real on nDCG@10, but smaller than dev suggested. Picking the best of several systems on dev always favours the winner a little.
+- Convex fusion just missed significance on dev (p = 0.053) and passed on test. Dev and test are two samples; a result near the limit can fall on either side. "Not significant" never meant "no effect". We keep the choice, because switching now would mean choosing on test. A next version could test convex fusion as the first stage on dev.
+- Recall@100 did not change significantly for any fusion. For the reranker it is identical to dense by construction, so it is not tested.
+
+**Key formula.** Reranking at depth k: sort the first k documents by reranker score and leave the rest in dense order. `latency = encode + search + k x time per pair`. Search takes milliseconds, so the reranker decides almost everything.
+
+**Wins and losses** (`reports/per_query.md`, dev). The reranker is better on 172 queries, worse on 115 and equal on 213. An average gain hides many losses. It scores 0 on 136 queries, and for 73 of them no labelled answer was in dense's top 100, so no reranker could help. This report uses dev, because reading single test failures and then improving the system would turn test into a second dev set.
+
+**fintrust-search, facts and suspicion.**
+
+- *Facts:* a text rule made the labels (first query word, any other query word, at least 20 words). nDCG@10 rose from 0.072 to 0.227, mostly from content features. Social (p = 0.69) and graph features (p = 0.35) gave no significant nDCG@10 gain.
+- *Suspicion, not proven:* content features may partly predict the rule, because both read the same text.
+- *Conclusion:* the score measured agreement with the rule, not real relevance. In an interview, say exactly that, and do not say "leakage" as if it had been shown.
+
+**Pitfalls.**
+
+- `eval_test.py` crashed while saving the comparison, because numpy numbers cannot be written as JSON. All rankings and scores had been saved before, so the restart only compared them; the test rankings are byte for byte the same. The unit test had not tried to save its result. Now it does.
+- Ten queries are too few for a p95: it would be almost the slowest query. We report the maximum and say so.
+- Latency on battery or with other apps open is not reliable. `scripts/measure_latency.py` refuses to run on battery.
+- FiQA has a licence conflict: its organisers allow non-commercial use only, but the BEIR copy says CC BY-SA 4.0.

@@ -1,0 +1,11 @@
+{
+  "source": "https://github.com/abbkrnnl-programming/fintrust-search",
+  "commit": "6fecae706470a5fc390ac0b5d75a250d8c78adac",
+  "labels": "src/04_ground_truth.py: first query word in the text, any other query word in the text, at least 20 words",
+  "scores": "results/ablation_results.csv, nDCG@10 and its p-value against BM25",
+  "bm25": {"ndcg@10": 0.0719},
+  "bm25_social": {"ndcg@10": 0.0750, "p_value": 0.690},
+  "bm25_graph": {"ndcg@10": 0.0704, "p_value": 0.354},
+  "bm25_content": {"ndcg@10": 0.1799, "p_value": 1.29e-07},
+  "bm25_full": {"ndcg@10": 0.2270, "p_value": 1.02e-08}
+}
