@@ -50,3 +50,31 @@ def test_compare_with_dense_counts_wins_and_skips_recall_for_rerankers() -> None
     assert rows["rrf recall@100"]["difference"] == 0
     assert not rows["rrf ndcg@10"]["significant"]
     json.dumps(rows)  # numpy numbers would fail here
+
+
+def test_v2_is_not_repeated_and_needs_a_committed_plan(project: Path) -> None:
+    reports = project / "reports"
+    (reports / "v2_final.json").write_text("{}")
+    with pytest.raises(SystemExit, match="Commit reports/v2_final.json"):
+        eval_test.main_v2()
+    # A missing plan must stop it too.
+    subprocess.run(["git", "add", "."], cwd=project, check=True)
+    author = ["-c", "user.name=toy", "-c", "user.email=toy@example.com"]
+    subprocess.run(["git", *author, "commit", "-qm", "toy"], cwd=project, check=True)
+    with pytest.raises(SystemExit, match="Commit reports/v2_test_plan.md"):
+        eval_test.main_v2()
+    (reports / "v2_test_comparison.json").write_text("{}")
+    with pytest.raises(SystemExit, match="already"):
+        eval_test.main_v2()
+
+
+def test_v2_runs_the_seven_planned_tests() -> None:
+    qrels = {"q1": {"a": 1}, "q2": {"a": 1}}
+    bad = {"q1": {"b": 2.0, "a": 1.0}, "q2": {"a": 1.0}}
+    good = {"q1": {"a": 2.0, "b": 1.0}, "q2": {"a": 1.0}}
+    runs = {"fast": bad, "best": good, "bge-small": bad, "bge-m3@100": bad}
+    rows = eval_test.compare_v2(runs, qrels, "fast", "best")
+    assert len(rows) == 7
+    assert rows["best vs fast ndcg@10"]["wins"] == 1
+    assert rows["fast vs bge-small recall@100"]["difference"] == 0
+    assert "best vs fast recall@100" not in rows

@@ -442,3 +442,41 @@ So Qwen's scores have no independent check on a second machine. This is weaker t
 - DEV has now been used for many choices, so 0.602 is probably a little too high. Only the TEST evaluation gives an honest number.
 - Qwen3-Reranker-4B has no independent check on this Mac, because it does not fit. Kaggle compared float16 with float32 instead: the largest difference was 0.03.
 - The TEST notebook was rehearsed here with a fake model, including the import. The real model is only tested by the 100-pair check on Kaggle.
+
+## 12. v2, part 5: the TEST evaluation
+
+**What.** The TEST scores from Kaggle passed the import checks. We wrote down seven comparisons in `reports/v2_test_plan.md`, committed them together with the evaluation code, and then ran `scripts/eval_test.py --v2` once.
+
+**Results** (`reports/test_denseon.json`, `reports/test_qwen+denseon@20.json`, 648 queries).
+
+| System | nDCG@10 (95% CI) | MRR@10 | Recall@100 |
+|---|---|---|---|
+| v1 fast: bge-small | 0.403 (0.375 to 0.432) | 0.488 | 0.696 |
+| v1 quality: bge-m3@100 | 0.430 (0.402 to 0.458) | 0.517 | 0.696 |
+| v2 fast: DenseOn | 0.539 (0.511 to 0.566) | 0.618 | 0.860 |
+| **v2 quality: DenseOn + Qwen, top 20** | 0.581 (0.554 to 0.608) | 0.656 | 0.860 |
+
+**Comparisons** (`reports/v2_test_comparison.json`, nDCG@10).
+
+| Comparison | Difference | Wins / losses |
+|---|---|---|
+| v2 quality against v2 fast | +0.042 | 222 / 103 |
+| v2 fast against v1 fast | +0.135 | 339 / 81 |
+| v2 quality against v1 quality | +0.151 | 356 / 60 |
+
+All seven tests are significant, with an adjusted p of 0.0007. That is the smallest value possible: 10,000 random swaps give at least 0.0001, times 7 tests.
+
+**What the results mean.**
+
+- The main question has a clear answer: blending Qwen with DenseOn helps on unseen queries too. The gain on TEST (+0.042) is even a little larger than on DEV (+0.033), so it was not an accident of choosing on DEV.
+- Both v2 systems score lower on TEST than on DEV (DenseOn 0.569 to 0.539, quality 0.602 to 0.581). DEV and TEST hold different queries, and DEV was used for choosing. We cannot separate the two reasons. bge-small also fell a little (0.409 to 0.403).
+- Most of the progress since v1 comes from the better embedder. It finds more of the answers (Recall@100 0.696 to 0.860), and a reranker can only order what was found.
+
+**What this does not prove.** DenseOn may have seen FiQA during training, and we did not check Qwen3-Reranker-4B at all. The order of the systems on this dataset is clear. How large the gain would be on new financial questions is not known.
+
+**In an interview.** "I chose everything on DEV by rules written beforehand, froze the system, committed the TEST plan and evaluated once. The reranker blend gained 0.042 nDCG@10. The large jump from v1 comes with a caveat about training data."
+
+**Pitfalls.**
+
+- The notebook scored 50 documents per query, but the frozen system uses 20. Trying 50 on TEST "just to see" would be choosing on TEST, so the script cannot do it.
+- Before loading labels we checked that the evaluation formula gives exactly the same DEV rankings as before.

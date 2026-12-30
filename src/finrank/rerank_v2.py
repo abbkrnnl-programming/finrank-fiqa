@@ -1,6 +1,7 @@
 """The v2 rerankers on DenseOn's top 50: settings, what Kaggle scores, and scoring on this Mac."""
 
 import json
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -182,10 +183,10 @@ def pair_texts(
     return [(queries[query_id], corpus[doc_id]) for query_id, row in rows for doc_id in row]
 
 
-def load_scores(name: str) -> Run:
+def load_scores(name: str, folder: Path = ARTIFACT_DIR, pairs_file: str = "pairs_v2.json") -> Run:
     """The imported Kaggle scores: query id -> document id -> raw score."""
-    inputs = json.loads((ARTIFACT_DIR / "pairs_v2.json").read_text())
-    scores = np.load(ARTIFACT_DIR / f"scores_{name}.npy")
+    inputs = json.loads((folder / pairs_file).read_text())
+    scores = np.load(folder / f"scores_{name}.npy")
     return {
         q: dict(zip(docs, row.tolist(), strict=True))
         for q, docs, row in zip(inputs["query_ids"], inputs["doc_ids"], scores, strict=True)
