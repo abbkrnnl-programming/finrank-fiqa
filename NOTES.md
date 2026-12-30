@@ -480,3 +480,37 @@ All seven tests are significant, with an adjusted p of 0.0007. That is the small
 
 - The notebook scored 50 documents per query, but the frozen system uses 20. Trying 50 on TEST "just to see" would be choosing on TEST, so the script cannot do it.
 - Before loading labels we checked that the evaluation formula gives exactly the same DEV rankings as before.
+
+## 13. v2, part 6: error analysis on DEV
+
+**What.** `scripts/analyse_errors_v2.py` lists 20 DEV queries where the frozen quality system does badly: the 10 that reranking hurt most, and the 10 lowest scores among queries with a labelled document in DenseOn's top 20. For each it shows the question, the top 5 before and after, the labelled documents, all ranks and both models' scores. The system was not changed and TEST was not used.
+
+- `reports/v2_errors.md` has excerpts of at most 15 words, `reports/v2_errors.json` has the numbers.
+- `artifacts/v2_errors_full.md` has the full texts. It is not in git, because the dataset's licence is unclear.
+- `reports/v2_error_verdicts.json` holds one empty verdict per query. A person fills it in. Running the script again copies the verdicts into both reports and never changes them.
+
+**Why this design.**
+
+- The verdicts are empty on purpose. A suggested answer would influence the person who judges.
+- The rules for ties are fixed in the code, because many queries have the same score. In the first list, `3802` and `1653` are just as bad as the tenth query and are left out only by the tie rule.
+- A query is in one list only. The first list is filled first.
+
+**Key formula.** A perfect reranker puts the labelled documents of the top 20 first, and nDCG@10 is computed as usual. Labelled documents outside the top 20 stay missing, so the result is below 1.
+
+| DEV, 500 queries | nDCG@10 |
+|---|---|
+| DenseOn | 0.569 |
+| Final system | 0.602 |
+| Perfect reranker of DenseOn's top 20 | 0.764 |
+
+**What the results mean.**
+
+- With 20 documents per query, no reranker can score above 0.764 on DEV. The final system has gained 0.033 of the 0.195 that is possible above DenseOn, about 17%.
+- Reranking made 160 queries better, 72 worse and left 268 the same. For 66 queries the top 20 holds no labelled document.
+- The ceiling counts labels only. If good answers have no label, both the scores and the ceiling are affected, so the gap is not simply "the reranker's mistakes".
+
+**Pitfalls.**
+
+- The 20 queries were picked because they went badly. The share of each verdict among them is not a rate for the dataset.
+- Raw scores of the two models cannot be compared with each other: DenseOn gives a similarity, Qwen a logit. The z-scores in brackets are what the system adds up.
+- If these errors lead to a new system, it needs new rules on DEV and its own single TEST evaluation.

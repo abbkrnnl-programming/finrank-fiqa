@@ -186,7 +186,7 @@ longer change the choice.
   non-commercial use only, while the [BEIR copy](https://huggingface.co/datasets/BeIR/fiqa) is marked
   CC BY-SA 4.0, which allows commercial use. We follow the stricter terms: research and learning only.
   The dataset itself is not in this repository. `reports/per_query.md` quotes at most 25 words of a
-  document, with its id. Older commits of that file contain longer excerpts.
+  document and `reports/v2_errors.md` at most 15, with its id. Older commits of `per_query.md` contain longer excerpts.
 - **One dataset, one domain.** The results may not hold for other collections.
 - **Close results.** The choice between rerank depths rests on differences of at most 0.003 nDCG@10 on DEV.
 - **Latency depends on the machine.** These times are for one laptop CPU.
