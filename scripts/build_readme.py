@@ -113,7 +113,7 @@ def dev_table() -> str:
 
 
 def v2_table() -> str:
-    embedders, fusion = read("v2_embedders"), read("v2_fusion")
+    embedders, fusion, rerankers = read("v2_embedders"), read("v2_fusion"), read("v2_rerankers")
     latency = read("v2_embedder_latency")["latency"]
     lines = [
         "| System (DEV, 500 queries) | nDCG@10 (95% CI) | Recall@100 | Latency p50 / p95 "
@@ -128,6 +128,13 @@ def v2_table() -> str:
     }
     rows = [(label, embedders["systems"][name]["dev"], name) for name, label in names.items()]
     rows.append(("DenseOn + BM25", fusion["systems"]["denseon-bm25"], "denseon-bm25"))
+    reranked = {
+        "qwen@20": "Qwen3-Reranker-4B alone, top 20",
+        "qwen+denseon@20": "**DenseOn + Qwen3-Reranker-4B**, top 20 (chosen)",
+        "qwen+denseon@50": "DenseOn + Qwen3-Reranker-4B, top 50",
+        "qwen+mxbai+bge+denseon@20": "DenseOn + all three rerankers, top 20",
+    }
+    rows += [(label, rerankers["systems"][name], name) for name, label in reranked.items()]
     for label, scores, name in rows:
         metrics, (low, high) = scores["metrics"], scores["ci95"]["ndcg@10"]
         test = "–"
@@ -135,6 +142,8 @@ def v2_table() -> str:
             test = f"p = {p_text(embedders['p_value_holm'][name])} against bge-small"
         elif name == "denseon-bm25":
             test = f"p = {p_text(fusion['p_value']['denseon']['ndcg@10'])} against DenseOn"
+        elif name in reranked:
+            test = f"p = {p_text(rerankers['p_value_holm'][name])} against DenseOn"
         lines.append(
             f"| {label} | {metrics['ndcg@10']:.3f} ({low:.3f}–{high:.3f}) "
             f"| {metrics['recall@100']:.3f} | {latency_cell(latency.get(name))} | {test} |"
