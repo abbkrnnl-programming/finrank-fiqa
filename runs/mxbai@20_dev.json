@@ -1,0 +1,39 @@
+{
+  "system": "mxbai@20_dev",
+  "config": {
+    "rerankers": [
+      "mxbai"
+    ],
+    "depth": 20,
+    "blended": false,
+    "first_stage": "denseon",
+    "models": {
+      "mxbai-rerank-large-v2": {
+        "model": "mixedbread-ai/mxbai-rerank-large-v2",
+        "revision": "ca7e1ee484c37c0ddd8d178a9a5c33cec575c5e6",
+        "prompt": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\nquery: {query}\ndocument: {document}\nYou are a search relevance expert who evaluates how well documents match search queries. For each query-document pair, carefully analyze the semantic relationship between them, then provide your binary relevance judgment (0 for not relevant, 1 for relevant).\nRelevance:<|im_end|>\n<|im_start|>assistant\n",
+        "example": [
+          [
+            "Who wrote 'To Kill a Mockingbird'?",
+            "'To Kill a Mockingbird' is a novel by Harper Lee published in 1960. It was immediately successful, winning the Pulitzer Prize, and has become a classic of modern American literature."
+          ],
+          [
+            "Who wrote 'To Kill a Mockingbird'?",
+            "The novel 'Moby-Dick' was written by Herman Melville and first published in 1851. It is considered a masterpiece of American literature and deals with complex themes of obsession, revenge, and the conflict between good and evil."
+          ]
+        ],
+        "example_scores": [
+          12.0,
+          0.5
+        ],
+        "batch_size": 32
+      }
+    },
+    "folds": 5,
+    "split": "dev"
+  },
+  "seed": 0,
+  "timing": {},
+  "git_hash": "10b797bcc539a45c4a61f0b86b5356c8da432ca5",
+  "code_modified": false
+}

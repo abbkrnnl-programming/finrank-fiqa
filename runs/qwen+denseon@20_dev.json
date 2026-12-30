@@ -1,0 +1,69 @@
+{
+  "system": "qwen+denseon@20_dev",
+  "config": {
+    "rerankers": [
+      "qwen"
+    ],
+    "depth": 20,
+    "blended": true,
+    "weight_order": [
+      "qwen",
+      "denseon"
+    ],
+    "fold_weights": [
+      [
+        0.6,
+        0.4
+      ],
+      [
+        0.6,
+        0.4
+      ],
+      [
+        0.6,
+        0.4
+      ],
+      [
+        0.6,
+        0.4
+      ],
+      [
+        0.6,
+        0.4
+      ]
+    ],
+    "weights_on_all_dev": [
+      0.6,
+      0.4
+    ],
+    "first_stage": "denseon",
+    "models": {
+      "qwen3-reranker-4b": {
+        "model": "Qwen/Qwen3-Reranker-4B",
+        "revision": "22e683669bc0f0bd69640a1354a6d0aebcfeede5",
+        "prompt": "<|im_start|>system\nJudge whether the Document meets the requirements based on the Query and the Instruct provided. Note that the answer can only be \"yes\" or \"no\".<|im_end|>\n<|im_start|>user\n<Instruct>: Given a web search query, retrieve relevant passages that answer the query\n<Query>: {query}\n<Document>: {document}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+        "example": [
+          [
+            "What is the capital of China?",
+            "The capital of China is Beijing."
+          ],
+          [
+            "What is the capital of China?",
+            "Gravity is a force that attracts two bodies towards each other. It gives weight to physical objects and is responsible for the movement of planets around the sun."
+          ]
+        ],
+        "example_scores": [
+          6.4375,
+          -14.375
+        ],
+        "batch_size": 16
+      }
+    },
+    "folds": 5,
+    "split": "dev"
+  },
+  "seed": 0,
+  "timing": {},
+  "git_hash": "10b797bcc539a45c4a61f0b86b5356c8da432ca5",
+  "code_modified": false
+}

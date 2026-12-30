@@ -1,0 +1,69 @@
+{
+  "system": "bge+denseon@20_dev",
+  "config": {
+    "rerankers": [
+      "bge"
+    ],
+    "depth": 20,
+    "blended": true,
+    "weight_order": [
+      "bge",
+      "denseon"
+    ],
+    "fold_weights": [
+      [
+        0.3,
+        0.7
+      ],
+      [
+        0.25,
+        0.75
+      ],
+      [
+        0.25,
+        0.75
+      ],
+      [
+        0.25,
+        0.75
+      ],
+      [
+        0.25,
+        0.75
+      ]
+    ],
+    "weights_on_all_dev": [
+      0.25,
+      0.75
+    ],
+    "first_stage": "denseon",
+    "models": {
+      "bge-reranker-v2-m3": {
+        "model": "BAAI/bge-reranker-v2-m3",
+        "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+        "prompt": "<s> {query}</s></s> {document}</s>",
+        "example": [
+          [
+            "what is panda?",
+            "The giant panda (Ailuropoda melanoleuca), sometimes called a panda bear or simply panda, is a bear species endemic to China."
+          ],
+          [
+            "what is panda?",
+            "hi"
+          ]
+        ],
+        "example_scores": [
+          5.26171875,
+          -8.1875
+        ],
+        "batch_size": 64
+      }
+    },
+    "folds": 5,
+    "split": "dev"
+  },
+  "seed": 0,
+  "timing": {},
+  "git_hash": "10b797bcc539a45c4a61f0b86b5356c8da432ca5",
+  "code_modified": false
+}
