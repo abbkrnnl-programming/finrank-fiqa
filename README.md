@@ -1,5 +1,7 @@
 # finrank-fiqa
 
+[![CI](https://github.com/abbkrnnl-programming/finrank-fiqa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abbkrnnl-programming/finrank-fiqa/actions/workflows/ci.yml)
+
 Search over financial questions and answers: keyword search, dense retrieval, fusion and
 cross-encoder reranking on [BEIR FiQA-2018](https://huggingface.co/datasets/BeIR/fiqa), with an
 evaluation that is meant to be trusted. 57,600 documents, human relevance labels, and a test set

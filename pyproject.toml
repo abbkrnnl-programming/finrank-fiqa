@@ -7,6 +7,7 @@ dependencies = [
     "bm25s",
     "pystemmer",
     "sentence-transformers",
+    "torch",
     "numpy",
     "lightgbm",
     "ranx",
@@ -21,6 +22,15 @@ dev = [
     "pytest",
     "ruff",
 ]
+
+# On Linux (CI), use the CPU build of PyTorch instead of the much larger CUDA build.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu", marker = "sys_platform == 'linux'" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]
