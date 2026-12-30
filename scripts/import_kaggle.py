@@ -4,6 +4,7 @@ Usage: uv run python scripts/import_kaggle.py ~/Downloads/finrank_01_encode_corp
        uv run python scripts/import_kaggle.py ~/Downloads/finrank_02_rerank.zip
        uv run python scripts/import_kaggle.py ~/Downloads/finrank_03_embedders.zip
        uv run python scripts/import_kaggle.py ~/Downloads/finrank_04_rerank_v2.zip
+       uv run python scripts/import_kaggle.py ~/Downloads/finrank_05_rerank_test.zip
 """
 
 import argparse
@@ -102,6 +103,26 @@ def reranker_v2_scores(zip_path: Path) -> str:
     return f"Imported to {rerank_v2.ARTIFACT_DIR} ({results})"
 
 
+def test_scores(zip_path: Path) -> str:
+    """TEST scores of the frozen v2 system. No labels are loaded here."""
+    queries, corpus = data.load_queries("test"), data.load_corpus()
+    inputs, config = rerank_v2.frozen_inputs(queries, corpus), rerank_v2.frozen_config()
+    pairs = rerank_v2.pair_texts(inputs, queries, corpus)
+    results = import_rerankers_v2(
+        zip_path,
+        rerank_v2.TEST_ARTIFACT_DIR,
+        config,
+        inputs,
+        pairs,
+        rerank_v2.check_rows(len(pairs)),
+        {n: c for n, c in rerank_v2.LOCAL_CHECKS.items() if n in config["rerankers"]},
+        (rerank_v2.DEPTH, rerank_v2.DEPTH),
+        rerank_v2.score_pairs,
+        "pairs_v2_test.json",
+    )
+    return f"Imported to {rerank_v2.TEST_ARTIFACT_DIR} ({results})"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("zip_path", type=Path)
@@ -112,6 +133,7 @@ def main() -> None:
         "pairs.json": reranker_scores,
         "inputs.json": embedder_vectors,
         "pairs_v2.json": reranker_v2_scores,
+        "pairs_v2_test.json": test_scores,
     }
     run_import = next((kinds[name] for name in kinds if name in names), embeddings)
     try:

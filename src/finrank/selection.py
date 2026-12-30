@@ -55,3 +55,14 @@ def choose_quality(
     """
     passed = [n for n, score in ndcg.items() if score > fast_ndcg and p_holm[n] < SIGNIFICANCE]
     return max(passed, key=ndcg.__getitem__, default=None)
+
+
+def prefer_simpler(
+    best: str, ndcg: dict[str, float], p_holm: dict[str, float], simplicity: dict[str, tuple]
+) -> str:
+    """v2 stage 2b: the simplest of the best system and those not significantly different from it.
+
+    p_holm holds the tests against the best system. The smallest simplicity tuple is the simplest.
+    """
+    equal = [best, *(name for name, p in p_holm.items() if p >= SIGNIFICANCE)]
+    return min(equal, key=lambda name: (simplicity[name], -ndcg[name]))

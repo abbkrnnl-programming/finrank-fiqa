@@ -1,0 +1,16 @@
+{
+  "system": "denseon_test",
+  "config": {
+    "model": "lightonai/DenseOn",
+    "revision": "cb9947ebccb33862d24e3c7ca2edb25e51acd887",
+    "query_prompt": "query: ",
+    "document_prompt": "document: ",
+    "dim": 768,
+    "depth": 100,
+    "split": "test"
+  },
+  "seed": null,
+  "timing": {},
+  "git_hash": "bc9d069b0b33949b1f5be15eab6ba86c38b61305",
+  "code_modified": false
+}

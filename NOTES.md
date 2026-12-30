@@ -397,3 +397,48 @@ So Qwen's scores have no independent check on a second machine. This is weaker t
 - A check that stops the notebook is useful before the long work and harmful after it. The last comparison is therefore only recorded, and the import decides.
 - The rehearsal on this Mac used the small Qwen3-Reranker-0.6B in place of the 4B model, with a forced overflow, an interruption and the cut to a smaller depth. The two GPUs, the 4B model's memory use and its speed are only tested on Kaggle.
 - bge-reranker-v2-m3 is scored in float16 here and with longer documents than in v1, so its scores are not identical to v1.
+
+## 11. v2, part 4: rerankers, ensembles and the frozen system
+
+**What.** The Kaggle scores passed every import check. We compared 20 candidates on DEV, looked at which systems fail together, froze the final v2 system and prepared the notebook that scores the TEST queries. No TEST labels were loaded.
+
+**Rules first.** Ensembles and the preference for simpler systems were new, so they were written down in `reports/v2_ensemble_rules.md` and committed before any of these scores met a label.
+
+**How an ensemble works.** `score = w1 * z(reranker 1) + ... + w0 * z(DenseOn)`. The z-score puts all models on one scale within a query: `z = (score - mean) / standard deviation`. The weights sum to 1. They are chosen on four fifths of the queries and used on the last fifth, so no query helps to choose its own weights.
+
+**Results** (`reports/v2_rerankers.md` has all 20; p against DenseOn, Holm over 20).
+
+| System | nDCG@10 (95% CI) | p |
+|---|---|---|
+| DenseOn alone | 0.569 (0.537 to 0.600) | |
+| Qwen3-Reranker-4B alone, top 20 | 0.561 (0.529 to 0.592) | 0.79 |
+| mxbai alone, top 20 | 0.567 (0.534 to 0.599) | 0.82 |
+| bge alone, top 20 | 0.514 (0.482 to 0.545) | 0.002, worse |
+| **DenseOn + Qwen, top 20** | 0.602 (0.570 to 0.633) | 0.002 |
+| DenseOn + Qwen, top 50 | 0.605 (0.573 to 0.636) | 0.002 |
+| DenseOn + all three, top 20 | 0.599 (0.567 to 0.631) | 0.002 |
+
+- **No reranker alone beats DenseOn.** The same bge reranker helped bge-small in v1 and hurts here. A reranker is only useful compared with the first stage it gets.
+- **Blending does help.** DenseOn and Qwen make different mistakes, so their average is better than each of them.
+- **More models did not help.** The weights show why: bge gets 0 next to Qwen, and mxbai gets only 0.05 to 0.10 on all of DEV. Its weight also jumps between folds (0 to 0.45), so it is not stable. More weights also mean more to learn from the same 400 queries.
+- p = 0.002 is the smallest value possible here: 10,000 random swaps give at least 0.0001, times 20 candidates.
+
+**The choice.** The best score is DenseOn + Qwen on the top 50 (0.605). The top 20 version scores 0.602, and the difference is not significant (p = 0.69). By the rule the simpler one wins: one reranker, 20 documents, `0.6 * z(Qwen) + 0.4 * z(DenseOn)`. It is frozen in `reports/v2_final.json`.
+
+- Model size was not part of "simpler". DenseOn + mxbai on the top 20 is not significantly different from the best system either (p = 0.33), and mxbai is a smaller model. With a cost limit it would be a reasonable choice.
+
+**Do systems fail on the same queries?** A failure means no relevant document in the top 10. Overlap = queries where both fail / queries where at least one fails.
+
+- On the top 20 every pair overlaps by 0.70 to 0.77. But for 66 of 500 queries the top 20 holds no relevant document at all, so everybody fails there. Without them the overlap falls to between 0.21 and 0.39.
+- DenseOn + Qwen has the lowest fixable overlap (0.21) and the largest gain from mixing (+0.033).
+- Is lower overlap linked to a better mix? Weakly. The rank correlation between fixable overlap and gain is -0.60 on the top 20 and -0.54 on the top 50. With only 6 pairs each, that is a hint and not evidence. With all failures counted, the correlation is about 0.
+- Low overlap is not enough. Qwen + bge also overlaps little (0.24), but gains only +0.007, because bge is weaker. A good partner makes different mistakes **and** is good itself.
+
+**The TEST notebook** (`kaggle/05_rerank_test.ipynb`). DenseOn ranked the 648 TEST queries on this Mac, without labels. The notebook scores the top 50 with Qwen only. The frozen system uses only the top 20 of them; the other 30 must not lead to a new choice.
+
+**Pitfalls.**
+
+- A clean-up that deletes a folder fails when it is run a second time. It now checks first whether the folder is there, and a test runs the last cell twice.
+- DEV has now been used for many choices, so 0.602 is probably a little too high. Only the TEST evaluation gives an honest number.
+- Qwen3-Reranker-4B has no independent check on this Mac, because it does not fit. Kaggle compared float16 with float32 instead: the largest difference was 0.03.
+- The TEST notebook was rehearsed here with a fake model, including the import. The real model is only tested by the 100-pair check on Kaggle.

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from finrank.evaluate import Run
 from finrank.rerank import make_inputs
 from finrank.runs import ROOT, load_run
 
@@ -12,6 +13,7 @@ if TYPE_CHECKING:
     from sentence_transformers import CrossEncoder
 
 ARTIFACT_DIR = ROOT / "artifacts" / "rerank_v2"
+TEST_ARTIFACT_DIR = ROOT / "artifacts" / "rerank_v2_test"
 DEPTH = 50
 SMALL_DEPTH = 20  # for a model that would need more than 5 hours
 CHECK_SIZE = 100
@@ -108,6 +110,23 @@ def notebook_inputs(queries: dict[str, str], corpus: dict[str, str]) -> dict[str
     return make_inputs(name, run, queries, corpus, DEPTH)
 
 
+def final_system() -> dict[str, Any]:
+    """The frozen v2 system, chosen on DEV."""
+    return json.loads((ROOT / "reports" / "v2_final.json").read_text())
+
+
+def frozen_config() -> dict[str, Any]:
+    """The settings of kaggle/05_rerank_test.py: only the rerankers of the frozen system."""
+    return CONFIG | {"rerankers": {n: CONFIG["rerankers"][n] for n in final_system()["rerankers"]}}
+
+
+def frozen_inputs(queries: dict[str, str], corpus: dict[str, str]) -> dict[str, Any]:
+    """The fast system's top 50 for every TEST query. No labels."""
+    name = final_system()["fast_system"]
+    run = load_run(ROOT / "runs" / f"{name}_test.trec")
+    return make_inputs(name, run, queries, corpus, DEPTH)
+
+
 def check_rows(pairs: int) -> np.ndarray:
     """The random pairs that the notebook scores twice, in both precisions."""
     return np.random.default_rng(SEED).choice(pairs, size=CHECK_SIZE, replace=False)
@@ -161,3 +180,13 @@ def pair_texts(
     """The texts to score, query by query and best document first, as in the notebook."""
     rows = zip(inputs["query_ids"], inputs["doc_ids"], strict=True)
     return [(queries[query_id], corpus[doc_id]) for query_id, row in rows for doc_id in row]
+
+
+def load_scores(name: str) -> Run:
+    """The imported Kaggle scores: query id -> document id -> raw score."""
+    inputs = json.loads((ARTIFACT_DIR / "pairs_v2.json").read_text())
+    scores = np.load(ARTIFACT_DIR / f"scores_{name}.npy")
+    return {
+        q: dict(zip(docs, row.tolist(), strict=True))
+        for q, docs, row in zip(inputs["query_ids"], inputs["doc_ids"], scores, strict=True)
+    }

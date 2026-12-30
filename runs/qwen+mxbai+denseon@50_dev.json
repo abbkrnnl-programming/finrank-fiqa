@@ -1,0 +1,97 @@
+{
+  "system": "qwen+mxbai+denseon@50_dev",
+  "config": {
+    "rerankers": [
+      "qwen",
+      "mxbai"
+    ],
+    "depth": 50,
+    "blended": true,
+    "weight_order": [
+      "qwen",
+      "mxbai",
+      "denseon"
+    ],
+    "fold_weights": [
+      [
+        0.35,
+        0.35,
+        0.3
+      ],
+      [
+        0.5,
+        0.05,
+        0.45
+      ],
+      [
+        0.5,
+        0.05,
+        0.45
+      ],
+      [
+        0.55,
+        0.0,
+        0.45
+      ],
+      [
+        0.35,
+        0.25,
+        0.4
+      ]
+    ],
+    "weights_on_all_dev": [
+      0.5,
+      0.05,
+      0.45
+    ],
+    "first_stage": "denseon",
+    "models": {
+      "qwen3-reranker-4b": {
+        "model": "Qwen/Qwen3-Reranker-4B",
+        "revision": "22e683669bc0f0bd69640a1354a6d0aebcfeede5",
+        "prompt": "<|im_start|>system\nJudge whether the Document meets the requirements based on the Query and the Instruct provided. Note that the answer can only be \"yes\" or \"no\".<|im_end|>\n<|im_start|>user\n<Instruct>: Given a web search query, retrieve relevant passages that answer the query\n<Query>: {query}\n<Document>: {document}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+        "example": [
+          [
+            "What is the capital of China?",
+            "The capital of China is Beijing."
+          ],
+          [
+            "What is the capital of China?",
+            "Gravity is a force that attracts two bodies towards each other. It gives weight to physical objects and is responsible for the movement of planets around the sun."
+          ]
+        ],
+        "example_scores": [
+          6.4375,
+          -14.375
+        ],
+        "batch_size": 16
+      },
+      "mxbai-rerank-large-v2": {
+        "model": "mixedbread-ai/mxbai-rerank-large-v2",
+        "revision": "ca7e1ee484c37c0ddd8d178a9a5c33cec575c5e6",
+        "prompt": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\nquery: {query}\ndocument: {document}\nYou are a search relevance expert who evaluates how well documents match search queries. For each query-document pair, carefully analyze the semantic relationship between them, then provide your binary relevance judgment (0 for not relevant, 1 for relevant).\nRelevance:<|im_end|>\n<|im_start|>assistant\n",
+        "example": [
+          [
+            "Who wrote 'To Kill a Mockingbird'?",
+            "'To Kill a Mockingbird' is a novel by Harper Lee published in 1960. It was immediately successful, winning the Pulitzer Prize, and has become a classic of modern American literature."
+          ],
+          [
+            "Who wrote 'To Kill a Mockingbird'?",
+            "The novel 'Moby-Dick' was written by Herman Melville and first published in 1851. It is considered a masterpiece of American literature and deals with complex themes of obsession, revenge, and the conflict between good and evil."
+          ]
+        ],
+        "example_scores": [
+          12.0,
+          0.5
+        ],
+        "batch_size": 32
+      }
+    },
+    "folds": 5,
+    "split": "dev"
+  },
+  "seed": 0,
+  "timing": {},
+  "git_hash": "10b797bcc539a45c4a61f0b86b5356c8da432ca5",
+  "code_modified": false
+}

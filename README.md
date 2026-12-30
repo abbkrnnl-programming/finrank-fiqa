@@ -89,12 +89,14 @@ because of it: choosing by TEST scores would make them unreliable.
 
 ## v2 in progress (DEV only)
 
-> **These are DEV scores, not final results.** They cannot be compared with the TEST table above. TEST
-> stays locked until one final v2 system is frozen.
+> **These are DEV scores, not final results.** They cannot be compared with the TEST table above. The
+> final v2 system is now frozen ([v2_final.json](reports/v2_final.json)). It has not been evaluated on
+> TEST yet.
 
 v2 looks for a better first stage and a better reranker. The rules for
-[the embedder](reports/v2_selection_rules.md) and for
-[the final systems](reports/v2_stage2_rules.md) were committed before the scores existed.
+[the embedder](reports/v2_selection_rules.md), for
+[the final systems](reports/v2_stage2_rules.md) and for
+[ensembles](reports/v2_ensemble_rules.md) were committed before the scores were compared with labels.
 
 <!-- v2:start -->
 | System (DEV, 500 queries) | nDCG@10 (95% CI) | Recall@100 | Latency p50 / p95 | Test on nDCG@10 |
@@ -104,15 +106,24 @@ v2 looks for a better first stage and a better reranker. The rules for
 | Qwen3-Embedding-0.6B | 0.423 (0.391–0.456) | 0.755 | 0.16 s / 0.17 s | p = 0.182 against bge-small |
 | **DenseOn** | 0.569 (0.537–0.601) | 0.885 | 32.6 ms / 35.1 ms | p = 0.0003 against bge-small |
 | DenseOn + BM25 | 0.574 (0.541–0.605) | 0.886 | – | p = 0.134 against DenseOn |
+| Qwen3-Reranker-4B alone, top 20 | 0.561 (0.529–0.592) | 0.885 | – | p = 0.788 against DenseOn |
+| **DenseOn + Qwen3-Reranker-4B**, top 20 (chosen) | 0.602 (0.570–0.633) | 0.885 | – | p = 0.002 against DenseOn |
+| DenseOn + Qwen3-Reranker-4B, top 50 | 0.605 (0.573–0.636) | 0.885 | – | p = 0.002 against DenseOn |
+| DenseOn + all three rerankers, top 20 | 0.599 (0.567–0.631) | 0.885 | – | p = 0.002 against DenseOn |
 <!-- v2:end -->
 
-Paired randomization tests; the three against bge-small are corrected together with Holm's method. The
-fusion's latency was not measured, because it could no longer change the choice.
+Paired randomization tests, corrected with Holm's method: the three against bge-small together, and the
+rerankers together with all 20 candidates. The fusion's latency was not measured, because it could no
+longer change the choice. Qwen3-Reranker-4B was scored on two Kaggle T4 GPUs and does not fit on the 8 GB
+Mac, so it has no latency here.
 
-- **Chosen so far: DenseOn alone** as the system for under 500 ms. Adding BM25 was not significantly
-  better, so the simpler system stays.
+- **Fast system: DenseOn alone**, for under 500 ms. Adding BM25 was not significantly better, so the
+  simpler system stays.
+- **Quality system: DenseOn blended with Qwen3-Reranker-4B** on the top 20. No reranker beat DenseOn
+  alone, but blending the two did. The top 50 and bigger ensembles were not significantly better, so the
+  simplest system stays ([all 20 candidates](reports/v2_rerankers.md)).
 - **The largest problem has moved** from finding the answer to ordering the results
-  ([diagnosis](reports/v2_diagnosis_fast.md)). Three stronger rerankers are next.
+  ([diagnosis](reports/v2_diagnosis_fast.md)).
 - **DenseOn may have seen this data.** Its final training data is not public, and its training mixture was
   explored mostly with BEIR scores, which include FiQA. Its lead over bge-small is not larger on TRAIN than
   on DEV, so there is no sign that it memorized the TRAIN labels. That check cannot detect a model that saw
