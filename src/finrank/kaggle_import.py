@@ -19,6 +19,12 @@ and once:
   doc_ids.json           document ids, in the order of the rows
   inputs.json            the query ids and checksums, as sent to Kaggle
   meta.json              as above
+
+A v2 reranker zip holds:
+  scores_<reranker>.npy  float32, shape (queries, depth), scored in float16
+  check_<reranker>.npy   float32, shape (2, 100): the same 100 pairs in float16 and in float32
+  pairs_v2.json          the query and document ids, as sent to Kaggle
+  meta.json              as above, plus the depth of each reranker
 """
 
 import json
@@ -39,6 +45,8 @@ MODEL_FILE_TYPES = (".json", ".txt", ".safetensors")  # no formats that can run 
 SAMPLE_SIZE = 50
 MIN_COSINE = 0.999
 MAX_SCORE_DIFFERENCE = 0.01  # raw reranker scores spread over many units
+MAX_PRECISION_DIFFERENCE = 0.5  # float16 against float32; the notebook uses the same limits
+MIN_CORRELATION = 0.999
 
 # Both get the folder with the unpacked zip, so they can use the packed dataset and model.
 CorpusLoader = Callable[[Path], dict[str, str]]
@@ -260,3 +268,80 @@ def import_embedders(
             lowest[name] = min(cosines)
         copy_to(folder, target)
     return lowest
+
+
+def check_precision(name: str, half: np.ndarray, full: np.ndarray) -> float:
+    """float16 scores against float32 scores of the same pairs. Returns the largest difference."""
+    largest = float(np.abs(half - full).max())
+    correlation = float(np.corrcoef(half, full)[0, 1])
+    require(
+        largest < MAX_PRECISION_DIFFERENCE and correlation > MIN_CORRELATION,
+        f"{name}: largest difference {largest:.4f}, correlation {correlation:.5f}",
+    )
+    return largest
+
+
+def import_rerankers_v2(
+    zip_path: Path,
+    target: Path,
+    expected_config: dict[str, Any],
+    expected_inputs: dict[str, Any],
+    pairs: list[tuple[str, str]],
+    check_rows: np.ndarray,
+    local_checks: dict[str, tuple[str, int]],
+    depths: tuple[int, int],
+    score: Callable[[str, str, list[tuple[str, str]]], np.ndarray],
+) -> dict[str, dict[str, Any]]:
+    """Run every check, then copy the files. Returns what was compared for each reranker.
+
+    pairs are the texts of expected_inputs, query by query. check_rows are the pairs scored in both
+    precisions. local_checks says in which precision, and for how many pairs, a model is scored
+    again on this Mac. A model that is missing there was only checked on Kaggle.
+    """
+    require(not target.exists(), f"{target} already exists")
+    names = list(expected_config["rerankers"])
+    arrays = [f"{prefix}_{name}.npy" for prefix in ("scores", "check") for name in names]
+    allowed = sorted([*arrays, "pairs_v2.json", "meta.json"])
+
+    def check(found: list[str]) -> None:
+        require(sorted(found) == allowed, f"zip holds {sorted(found)}, expected {allowed}")
+
+    queries, full_depth = len(expected_inputs["query_ids"]), len(expected_inputs["doc_ids"][0])
+    results: dict[str, dict[str, Any]] = {}
+    references = {}
+    with unpacked(zip_path, check) as folder:
+        meta = json.loads((folder / "meta.json").read_text())
+        check_meta(meta, expected_config)
+        inputs = json.loads((folder / "pairs_v2.json").read_text())
+        require(inputs == expected_inputs, "pairs_v2.json differs from this project's candidates")
+        for name in names:
+            depth = meta.get("depth", {}).get(name)
+            require(depth in depths, f"{name}: depth is {depth}, expected one of {depths}")
+            scores = np.load(folder / f"scores_{name}.npy", allow_pickle=False)
+            both = np.load(folder / f"check_{name}.npy", allow_pickle=False)
+            check_scores(name, scores, (queries, depth))
+            check_scores(name, both, (2, len(check_rows)))
+            half, full = both
+            rows, ranks = np.divmod(check_rows, full_depth)
+            kept = ranks < depth
+            final = scores[rows[kept], ranks[kept]]
+            results[name] = {
+                "depth": depth,
+                "kaggle_float16_against_float32": check_precision(name, half, full),
+                "final_scores_against_float32": check_precision(name, final, full[kept]),
+            }
+            references[name] = full
+        # Last, because it is the slow check.
+        for name, (dtype, size) in local_checks.items():
+            local = score(name, dtype, [pairs[i] for i in check_rows[:size]])
+            require(local.shape == (size,), f"{name}: local model gives shape {local.shape}")
+            largest = check_precision(name, local, references[name][:size])
+            if dtype == expected_config["check_dtype"]:  # same precision: the strict limit
+                require(largest < MAX_SCORE_DIFFERENCE, f"{name}: largest difference {largest:.6f}")
+            results[name]["this_mac"] = {
+                "dtype": dtype,
+                "pairs": size,
+                "largest_difference": largest,
+            }
+        copy_to(folder, target)
+    return results

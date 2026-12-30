@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from finrank import embedders, rerank
+from finrank import embedders, rerank, rerank_v2
 from finrank.data import load_corpus, load_queries
 from finrank.runs import ROOT, git_state
 
@@ -30,7 +30,16 @@ def embedder_inputs() -> str:
     return rerank.pack(inputs)
 
 
-INPUTS = {"02_rerank": reranker_inputs, "03_embedders": embedder_inputs}
+def reranker_v2_inputs() -> str:
+    """DEV queries only."""
+    return rerank.pack(rerank_v2.notebook_inputs(load_queries("dev"), load_corpus()))
+
+
+INPUTS = {
+    "02_rerank": reranker_inputs,
+    "03_embedders": embedder_inputs,
+    "04_rerank_v2": reranker_v2_inputs,
+}
 
 
 def build(source: str, git_hash: str, inputs: str = "") -> dict[str, Any]:

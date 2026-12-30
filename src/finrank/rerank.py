@@ -58,12 +58,16 @@ def first_stage_run() -> tuple[str, Run]:
 
 
 def make_inputs(
-    first_stage: str, run: Run, queries: dict[str, str], corpus: dict[str, str]
+    first_stage: str,
+    run: Run,
+    queries: dict[str, str],
+    corpus: dict[str, str],
+    depth: int = DEPTH,
 ) -> dict[str, Any]:
     """The pairs to score, best document first. Contains no relevance labels."""
-    doc_ids = [rank_documents(scores)[:DEPTH] for scores in run.values()]
-    if any(len(row) != DEPTH for row in doc_ids):
-        raise ValueError(f"every query needs {DEPTH} documents")
+    doc_ids = [rank_documents(scores)[:depth] for scores in run.values()]
+    if any(len(row) != depth for row in doc_ids):
+        raise ValueError(f"every query needs {depth} documents")
     used = sorted({doc_id for row in doc_ids for doc_id in row})
     return {
         "first_stage": first_stage,

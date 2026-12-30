@@ -16,6 +16,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "accelerate>=1.16.0",
     "matplotlib>=3.11.2",
     "pytest",
     "ruff",
