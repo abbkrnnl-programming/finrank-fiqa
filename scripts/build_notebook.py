@@ -35,10 +35,16 @@ def reranker_v2_inputs() -> str:
     return rerank.pack(rerank_v2.notebook_inputs(load_queries("dev"), load_corpus()))
 
 
+def test_inputs() -> str:
+    """TEST queries, only for the frozen system. No labels."""
+    return rerank.pack(rerank_v2.frozen_inputs(load_queries("test"), load_corpus()))
+
+
 INPUTS = {
     "02_rerank": reranker_inputs,
     "03_embedders": embedder_inputs,
     "04_rerank_v2": reranker_v2_inputs,
+    "05_rerank_test": test_inputs,
 }
 
 

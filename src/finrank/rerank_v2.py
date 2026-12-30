@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from sentence_transformers import CrossEncoder
 
 ARTIFACT_DIR = ROOT / "artifacts" / "rerank_v2"
+TEST_ARTIFACT_DIR = ROOT / "artifacts" / "rerank_v2_test"
 DEPTH = 50
 SMALL_DEPTH = 20  # for a model that would need more than 5 hours
 CHECK_SIZE = 100
@@ -106,6 +107,23 @@ def notebook_inputs(queries: dict[str, str], corpus: dict[str, str]) -> dict[str
     """The fast system's top 50 for every DEV query. No TEST queries, no labels."""
     name = json.loads((ROOT / "reports" / "v2_fusion.json").read_text())["fast_system"]
     run = load_run(ROOT / "runs" / f"{name}_dev.trec")
+    return make_inputs(name, run, queries, corpus, DEPTH)
+
+
+def final_system() -> dict[str, Any]:
+    """The frozen v2 system, chosen on DEV."""
+    return json.loads((ROOT / "reports" / "v2_final.json").read_text())
+
+
+def test_config() -> dict[str, Any]:
+    """The settings of kaggle/05_rerank_test.py: only the rerankers of the frozen system."""
+    return CONFIG | {"rerankers": {n: CONFIG["rerankers"][n] for n in final_system()["rerankers"]}}
+
+
+def test_inputs(queries: dict[str, str], corpus: dict[str, str]) -> dict[str, Any]:
+    """The fast system's top 50 for every TEST query. No labels."""
+    name = final_system()["fast_system"]
+    run = load_run(ROOT / "runs" / f"{name}_test.trec")
     return make_inputs(name, run, queries, corpus, DEPTH)
 
 

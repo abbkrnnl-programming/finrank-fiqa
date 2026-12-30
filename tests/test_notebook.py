@@ -26,6 +26,7 @@ SOURCE = (ROOT / "kaggle" / "01_encode_corpus.py").read_text()
 RERANK_SOURCE = (ROOT / "kaggle" / "02_rerank.py").read_text()
 EMBEDDERS_SOURCE = (ROOT / "kaggle" / "03_embedders.py").read_text()
 RERANK_V2_SOURCE = (ROOT / "kaggle" / "04_rerank_v2.py").read_text()
+TEST_SOURCE = (ROOT / "kaggle" / "05_rerank_test.py").read_text()
 
 
 def constant(name: str, source: str = SOURCE) -> Any:  # noqa: ANN401
@@ -41,11 +42,18 @@ def test_constants_match_the_project() -> None:
     assert constant("CONFIG", RERANK_SOURCE) == rerank.CONFIG
     assert constant("CONFIG", EMBEDDERS_SOURCE) == embedders.CONFIG
     assert constant("CONFIG", RERANK_V2_SOURCE) == rerank_v2.CONFIG
-    assert constant("SEED", RERANK_V2_SOURCE) == rerank_v2.SEED
-    assert constant("CHECK_SIZE", RERANK_V2_SOURCE) == rerank_v2.CHECK_SIZE
     assert constant("SMALL_DEPTH", RERANK_V2_SOURCE) == rerank_v2.SMALL_DEPTH
-    assert constant("MAX_DIFFERENCE", RERANK_V2_SOURCE) == MAX_PRECISION_DIFFERENCE
-    assert constant("MIN_CORRELATION", RERANK_V2_SOURCE) == MIN_CORRELATION
+    for source in (RERANK_V2_SOURCE, TEST_SOURCE):
+        assert constant("SEED", source) == rerank_v2.SEED
+        assert constant("CHECK_SIZE", source) == rerank_v2.CHECK_SIZE
+        assert constant("MAX_DIFFERENCE", source) == MAX_PRECISION_DIFFERENCE
+        assert constant("MIN_CORRELATION", source) == MIN_CORRELATION
+
+
+def test_test_notebook_scores_only_the_frozen_system() -> None:
+    config = constant("CONFIG", TEST_SOURCE)
+    assert config == rerank_v2.frozen_config()
+    assert list(config["rerankers"]) == rerank_v2.final_system()["rerankers"]
 
 
 def test_package_versions_match_the_lock_file() -> None:
@@ -55,6 +63,7 @@ def test_package_versions_match_the_lock_file() -> None:
     assert set(constant("PACKAGES", RERANK_SOURCE)) <= locked
     assert set(constant("PACKAGES", EMBEDDERS_SOURCE)) <= locked
     assert set(constant("PACKAGES", RERANK_V2_SOURCE)) <= locked
+    assert constant("PACKAGES", TEST_SOURCE) == constant("PACKAGES", RERANK_V2_SOURCE)
 
 
 def test_build_sets_the_hash_and_makes_valid_cells() -> None:
@@ -71,7 +80,7 @@ def test_build_needs_the_placeholder() -> None:
         build("# %%\nx = 1\n", "a" * 40)
 
 
-@pytest.mark.parametrize("source", [RERANK_SOURCE, EMBEDDERS_SOURCE, RERANK_V2_SOURCE])
+@pytest.mark.parametrize("source", [RERANK_SOURCE, EMBEDDERS_SOURCE, RERANK_V2_SOURCE, TEST_SOURCE])
 def test_notebook_gets_its_inputs_and_no_labels(source: str) -> None:
     notebook = build(source, "a" * 40, "PACKED")
     code = ["".join(c["source"]) for c in notebook["cells"] if c["cell_type"] == "code"]
@@ -87,7 +96,11 @@ def test_missing_inputs_are_an_error() -> None:
         build(RERANK_SOURCE, "a" * 40)
 
 
-def test_last_cell_can_be_run_twice(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("source", "pairs_file"),
+    [(RERANK_V2_SOURCE, "pairs_v2.json"), (TEST_SOURCE, "pairs_v2_test.json")],
+)
+def test_last_cell_can_be_run_twice(tmp_path: Path, source: str, pairs_file: str) -> None:
     """Deleting the checkpoints must not fail when they are already gone."""
     checkpoints, output = tmp_path / "checkpoints", tmp_path / "scores.zip"
     checkpoints.mkdir()
@@ -110,7 +123,7 @@ def test_last_cell_can_be_run_twice(tmp_path: Path) -> None:
     }
     only_recorded = "CONFIG GIT_HASH SEED GPU PACKAGES inputs depths score_seconds reused checks"
     names |= dict.fromkeys([*only_recorded.split(), "rescored"], 0)
-    last_cell = RERANK_V2_SOURCE.split("# %%\n")[-1]
+    last_cell = source.split("# %%\n")[-1]
     for _ in range(2):
         exec(last_cell, dict(names))
         assert not checkpoints.exists()
@@ -118,6 +131,6 @@ def test_last_cell_can_be_run_twice(tmp_path: Path) -> None:
             assert sorted(archive.namelist()) == [
                 "check_toy.npy",
                 "meta.json",
-                "pairs_v2.json",
+                pairs_file,
                 "scores_toy.npy",
             ]
