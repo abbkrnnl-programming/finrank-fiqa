@@ -2,10 +2,17 @@
 
 import ast
 import json
+import platform
+import shutil
 import sys
+import time
 import tomllib
+import zipfile
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
+import numpy as np
 import pytest
 
 from finrank import data, dense, embedders, rerank, rerank_v2
@@ -78,3 +85,39 @@ def test_notebook_gets_its_inputs_and_no_labels(source: str) -> None:
 def test_missing_inputs_are_an_error() -> None:
     with pytest.raises(ValueError, match="together"):
         build(RERANK_SOURCE, "a" * 40)
+
+
+def test_last_cell_can_be_run_twice(tmp_path: Path) -> None:
+    """Deleting the checkpoints must not fail when they are already gone."""
+    checkpoints, output = tmp_path / "checkpoints", tmp_path / "scores.zip"
+    checkpoints.mkdir()
+    (checkpoints / "part.npy").touch()
+    module = SimpleNamespace(__version__="0")
+    names: dict[str, Any] = {
+        "json": json,
+        "np": np,
+        "platform": platform,
+        "shutil": shutil,
+        "time": time,
+        "zipfile": zipfile,
+        "torch": module,
+        "pyarrow": module,
+        "STARTED": 0.0,
+        "CHECKPOINTS": checkpoints,
+        "OUTPUT": output,
+        "all_scores": {"toy": np.zeros((2, 3), dtype=np.float32)},
+        "check_scores": {"toy": np.zeros((2, 100), dtype=np.float32)},
+    }
+    only_recorded = "CONFIG GIT_HASH SEED GPU PACKAGES inputs depths score_seconds reused checks"
+    names |= dict.fromkeys([*only_recorded.split(), "rescored"], 0)
+    last_cell = RERANK_V2_SOURCE.split("# %%\n")[-1]
+    for _ in range(2):
+        exec(last_cell, dict(names))
+        assert not checkpoints.exists()
+        with zipfile.ZipFile(output) as archive:
+            assert sorted(archive.namelist()) == [
+                "check_toy.npy",
+                "meta.json",
+                "pairs_v2.json",
+                "scores_toy.npy",
+            ]

@@ -418,6 +418,8 @@ with zipfile.ZipFile(OUTPUT) as archive:
     assert archive.testzip() is None, "zip is damaged"
     print("\n".join(archive.namelist()))
 
-# Only the zip is left in the output, so there is one thing to download.
-shutil.rmtree(CHECKPOINTS)
+# Only the zip is left in the output, so there is one thing to download. If this cell is run
+# again, the folder is already gone.
+if CHECKPOINTS.exists():
+    shutil.rmtree(CHECKPOINTS)
 print(f"ALL DONE: download {OUTPUT.name} ({OUTPUT.stat().st_size / 1e6:.1f} MB)")
