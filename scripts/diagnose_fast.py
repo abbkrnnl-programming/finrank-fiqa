@@ -85,7 +85,7 @@ Same method as `reports/v2_diagnosis.md`. The fast system is DenseOn alone (`rep
 
 ## 2. Recall@k
 
-{table(["k", *recall[BASELINE]], recall_rows)}
+{table(["k", *map(str, recall[BASELINE])], recall_rows)}
 
 ![Recall at k]({PREFIX}_recall.png)
 
