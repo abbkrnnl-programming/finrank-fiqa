@@ -115,12 +115,12 @@ def final_system() -> dict[str, Any]:
     return json.loads((ROOT / "reports" / "v2_final.json").read_text())
 
 
-def test_config() -> dict[str, Any]:
+def frozen_config() -> dict[str, Any]:
     """The settings of kaggle/05_rerank_test.py: only the rerankers of the frozen system."""
     return CONFIG | {"rerankers": {n: CONFIG["rerankers"][n] for n in final_system()["rerankers"]}}
 
 
-def test_inputs(queries: dict[str, str], corpus: dict[str, str]) -> dict[str, Any]:
+def frozen_inputs(queries: dict[str, str], corpus: dict[str, str]) -> dict[str, Any]:
     """The fast system's top 50 for every TEST query. No labels."""
     name = final_system()["fast_system"]
     run = load_run(ROOT / "runs" / f"{name}_test.trec")

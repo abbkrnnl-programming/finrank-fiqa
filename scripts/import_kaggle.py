@@ -106,7 +106,7 @@ def reranker_v2_scores(zip_path: Path) -> str:
 def test_scores(zip_path: Path) -> str:
     """TEST scores of the frozen v2 system. No labels are loaded here."""
     queries, corpus = data.load_queries("test"), data.load_corpus()
-    inputs, config = rerank_v2.test_inputs(queries, corpus), rerank_v2.test_config()
+    inputs, config = rerank_v2.frozen_inputs(queries, corpus), rerank_v2.frozen_config()
     pairs = rerank_v2.pair_texts(inputs, queries, corpus)
     results = import_rerankers_v2(
         zip_path,
