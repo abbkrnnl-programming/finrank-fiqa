@@ -1,0 +1,64 @@
+{
+  "plan": "v2_test_plan.md",
+  "queries": 648,
+  "comparisons": {
+    "qwen+denseon@20 vs denseon ndcg@10": {
+      "difference": 0.04212808556455115,
+      "wins": 222,
+      "losses": 103,
+      "p_value": 9.999000099990002e-05,
+      "p_value_holm": 0.0006999300069993001,
+      "significant": true
+    },
+    "qwen+denseon@20 vs denseon mrr@10": {
+      "difference": 0.03852819419949047,
+      "wins": 129,
+      "losses": 62,
+      "p_value": 9.999000099990002e-05,
+      "p_value_holm": 0.0006999300069993001,
+      "significant": true
+    },
+    "denseon vs bge-small ndcg@10": {
+      "difference": 0.135203867978133,
+      "wins": 339,
+      "losses": 81,
+      "p_value": 9.999000099990002e-05,
+      "p_value_holm": 0.0006999300069993001,
+      "significant": true
+    },
+    "denseon vs bge-small mrr@10": {
+      "difference": 0.12995664315108768,
+      "wins": 234,
+      "losses": 64,
+      "p_value": 9.999000099990002e-05,
+      "p_value_holm": 0.0006999300069993001,
+      "significant": true
+    },
+    "denseon vs bge-small recall@100": {
+      "difference": 0.1634605492244381,
+      "wins": 221,
+      "losses": 15,
+      "p_value": 9.999000099990002e-05,
+      "p_value_holm": 0.0006999300069993001,
+      "significant": true
+    },
+    "qwen+denseon@20 vs bge-m3@100 ndcg@10": {
+      "difference": 0.15057623524485275,
+      "wins": 356,
+      "losses": 60,
+      "p_value": 9.999000099990002e-05,
+      "p_value_holm": 0.0006999300069993001,
+      "significant": true
+    },
+    "qwen+denseon@20 vs bge-m3@100 mrr@10": {
+      "difference": 0.13984604644326862,
+      "wins": 236,
+      "losses": 53,
+      "p_value": 9.999000099990002e-05,
+      "p_value_holm": 0.0006999300069993001,
+      "significant": true
+    }
+  },
+  "git_hash": "6e5757172c21f99b42ca278f9446bb4f6bced84c",
+  "code_modified": false
+}

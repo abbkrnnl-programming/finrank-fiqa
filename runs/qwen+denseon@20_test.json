@@ -1,0 +1,31 @@
+{
+  "system": "qwen+denseon@20_test",
+  "config": {
+    "split": "test",
+    "fast_system": "denseon",
+    "quality_system": "qwen+denseon@20",
+    "depth": 20,
+    "rerankers": [
+      "qwen3-reranker-4b"
+    ],
+    "weight_order": [
+      "qwen",
+      "denseon"
+    ],
+    "weights": [
+      0.6,
+      0.4
+    ],
+    "weights_from": "best on all DEV queries",
+    "chosen_by": [
+      "v2_stage2_rules.md",
+      "v2_ensemble_rules.md"
+    ],
+    "git_hash": "10b797bcc539a45c4a61f0b86b5356c8da432ca5",
+    "code_modified": false
+  },
+  "seed": null,
+  "timing": {},
+  "git_hash": "6e5757172c21f99b42ca278f9446bb4f6bced84c",
+  "code_modified": false
+}
