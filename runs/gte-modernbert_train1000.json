@@ -1,0 +1,16 @@
+{
+  "system": "gte-modernbert_train1000",
+  "config": {
+    "model": "Alibaba-NLP/gte-modernbert-base",
+    "revision": "e7f32e3c00f91d699e8c43b53106206bcc72bb22",
+    "query_prompt": "",
+    "document_prompt": "",
+    "dim": 768,
+    "split": "train",
+    "depth": 100
+  },
+  "seed": 0,
+  "timing": {},
+  "git_hash": "21de6a4598ed9265d7d49309b6feccd23d087538",
+  "code_modified": false
+}

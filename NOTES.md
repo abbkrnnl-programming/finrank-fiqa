@@ -294,3 +294,39 @@ Dense's top 100 for dev and test were already saved in `runs/bge-small_dev.trec`
 - The model cards list FiQA TEST scores. We saw them, but the rule does not use them.
 - Held-out scores of different folds are not fully independent, because their training folds overlap. The p-values are therefore approximate.
 - The notebook was rehearsed on this Mac with 100 documents and 40 queries, including an interruption, a resume and the import checks. The GPU itself is only tested by the 100-item check on Kaggle.
+
+## 9. v2, part 2: choosing the embedder
+
+**What.** The vectors from Kaggle passed every import check. We measured latency on this Mac, compared the three models with bge-small on DEV, and applied the rule committed before the notebook was run. TEST was not used.
+
+**DEV results** (`reports/v2_embedders.json`, 500 queries; p against bge-small on nDCG@10, Holm-corrected over 3; latency from `reports/v2_embedder_latency.json`).
+
+| Model | nDCG@10 (95% CI) | p | Recall@100 | MRR@10 | p50 / p95 |
+|---|---|---|---|---|---|
+| bge-small | 0.409 (0.377 to 0.442) |  | 0.713 | 0.488 | 11 / 16 ms |
+| denseon | 0.569 (0.537 to 0.601) | 0.0003 | 0.885 | 0.648 | 33 / 35 ms |
+| gte-modernbert | 0.506 (0.472 to 0.539) | 0.0003 | 0.811 | 0.589 | 31 / 33 ms |
+| qwen3-0.6b | 0.423 (0.391 to 0.456) | 0.18 | 0.755 | 0.487 | 155 / 171 ms |
+
+**Choice: DenseOn.** It has the highest score, beats bge-small significantly and is far below 500 ms. gte-modernbert also passes, but scores lower. Qwen3 is the largest model, and it is not significantly better than bge-small here. Bigger is not automatically better.
+
+- DenseOn alone scores higher on DEV than the best blend of bge-small and the large reranker (0.469, section 8), in milliseconds instead of seconds. We did not run a paired test for that pair.
+- Its Recall@100 is much higher than bge-small's. The diagnosis said that the first stage loses the most, and this is where the gain is.
+
+**Memorization check** (nDCG@10; lead means the difference to bge-small).
+
+| Model | TRAIN (1,000) | DEV (500) | Lead TRAIN / DEV | Excess (95% CI) |
+|---|---|---|---|---|
+| bge-small | 0.430 | 0.409 |  |  |
+| denseon | 0.584 | 0.569 | +0.155 / +0.160 | -0.005 (-0.033 to +0.023) |
+| gte-modernbert | 0.502 | 0.506 | +0.072 / +0.096 | -0.024 (-0.052 to +0.003) |
+| qwen3-0.6b | 0.432 | 0.423 | +0.002 / +0.014 | -0.012 (-0.037 to +0.014) |
+
+`excess = lead(TRAIN) - lead(DEV)`. If a model had learned FiQA's TRAIN labels, the excess should be clearly positive. All three intervals contain 0, so there is no sign of that.
+
+**What this does not prove.** A model that saw the whole dataset, DEV and TEST included, would also show no gap. FiQA's texts come from public forum posts, which are common in training data. DenseOn's training mixture was explored mostly with BEIR scores, and its final training data is not public. bge-small may have seen such data too. In an interview, say "no sign of TRAIN label memorization", not "the model is clean".
+
+**Pitfalls.**
+
+- Plugging the Mac in started a photo sync. The first latency run happened at a load of 12, and Qwen3's p95 was 604 ms, above the limit. Before looking at any quality score we decided to repeat it once below a load of 2.5 and to use that result. Qwen3's p95 was then 171 ms. Both files are kept (`reports/v2_embedder_latency_busy.json`). It did not matter in the end, because Qwen3 failed the significance rule anyway.
+- "Plugged in" is not the same as "idle". Check the load as well.

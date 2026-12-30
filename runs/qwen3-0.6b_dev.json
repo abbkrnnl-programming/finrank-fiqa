@@ -1,0 +1,16 @@
+{
+  "system": "qwen3-0.6b_dev",
+  "config": {
+    "model": "Qwen/Qwen3-Embedding-0.6B",
+    "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+    "query_prompt": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:",
+    "document_prompt": "",
+    "dim": 1024,
+    "split": "dev",
+    "depth": 100
+  },
+  "seed": 0,
+  "timing": {},
+  "git_hash": "21de6a4598ed9265d7d49309b6feccd23d087538",
+  "code_modified": false
+}
