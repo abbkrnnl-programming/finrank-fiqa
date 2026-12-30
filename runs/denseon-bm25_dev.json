@@ -1,0 +1,36 @@
+{
+  "system": "denseon-bm25_dev",
+  "config": {
+    "fusion": "alpha * z(DenseOn) + (1 - alpha) * z(BM25)",
+    "bm25": {
+      "k1": 0.9,
+      "b": 0.7,
+      "variant": "lucene",
+      "stopwords": "en",
+      "stemmer": "english",
+      "depth": 100,
+      "split": "dev"
+    },
+    "dense": {
+      "model": "lightonai/DenseOn",
+      "revision": "cb9947ebccb33862d24e3c7ca2edb25e51acd887",
+      "query_prompt": "query: ",
+      "document_prompt": "document: ",
+      "dim": 768
+    },
+    "folds": 5,
+    "fold_alphas": [
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95
+    ],
+    "depth": 100,
+    "split": "dev"
+  },
+  "seed": 0,
+  "timing": {},
+  "git_hash": "5ca23fdaa7843bf5364e893ae92993fd24a09a3b",
+  "code_modified": false
+}
