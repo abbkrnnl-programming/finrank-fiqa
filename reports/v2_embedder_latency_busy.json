@@ -1,0 +1,42 @@
+{
+  "latency": {
+    "bge-small": {
+      "queries": 50,
+      "p50_ms": 12.167854001745582,
+      "p95_ms": 13.498053500370588,
+      "index_mb": 88.4736
+    },
+    "denseon": {
+      "queries": 50,
+      "p50_ms": 34.656958014238626,
+      "p95_ms": 39.230610767845064,
+      "index_mb": 176.9472
+    },
+    "gte-modernbert": {
+      "queries": 50,
+      "p50_ms": 33.54322900122497,
+      "p95_ms": 35.596593758964445,
+      "index_mb": 176.9472
+    },
+    "qwen3-0.6b": {
+      "queries": 50,
+      "p50_ms": 188.57852100336459,
+      "p95_ms": 604.3346499936888,
+      "index_mb": 235.9296
+    }
+  },
+  "seed": 0,
+  "on_mains_power": true,
+  "load_average_before": [
+    12.1572265625,
+    6.466796875,
+    4.52587890625
+  ],
+  "machine": {
+    "cpu": "Apple M2",
+    "macos": "27.3.1",
+    "device": "cpu"
+  },
+  "git_hash": "f177780bb680764ae612ac6487c1a15279c384cb",
+  "code_modified": false
+}

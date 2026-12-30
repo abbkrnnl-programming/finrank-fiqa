@@ -112,6 +112,36 @@ def dev_table() -> str:
     return "\n".join(lines)
 
 
+def v2_table() -> str:
+    embedders, fusion = read("v2_embedders"), read("v2_fusion")
+    latency = read("v2_embedder_latency")["latency"]
+    lines = [
+        "| System (DEV, 500 queries) | nDCG@10 (95% CI) | Recall@100 | Latency p50 / p95 "
+        "| Test on nDCG@10 |",
+        "|---|---|---|---|---|",
+    ]
+    names = {
+        "bge-small": "bge-small (v1)",
+        "gte-modernbert": "gte-modernbert-base",
+        "qwen3-0.6b": "Qwen3-Embedding-0.6B",
+        "denseon": "**DenseOn**",
+    }
+    rows = [(label, embedders["systems"][name]["dev"], name) for name, label in names.items()]
+    rows.append(("DenseOn + BM25", fusion["systems"]["denseon-bm25"], "denseon-bm25"))
+    for label, scores, name in rows:
+        metrics, (low, high) = scores["metrics"], scores["ci95"]["ndcg@10"]
+        test = "–"
+        if name in embedders["p_value_holm"]:
+            test = f"p = {p_text(embedders['p_value_holm'][name])} against bge-small"
+        elif name == "denseon-bm25":
+            test = f"p = {p_text(fusion['p_value']['denseon']['ndcg@10'])} against DenseOn"
+        lines.append(
+            f"| {label} | {metrics['ndcg@10']:.3f} ({low:.3f}–{high:.3f}) "
+            f"| {metrics['recall@100']:.3f} | {latency_cell(latency.get(name))} | {test} |"
+        )
+    return "\n".join(lines)
+
+
 def draw_plot() -> None:
     systems = read("fusion_dev")["systems"] | read("rerank_dev")["systems"]
     latency = read("latency")["latency"]
@@ -199,7 +229,8 @@ def main() -> None:
     draw_plot()
     path = ROOT / "README.md"
     text = path.read_text()
-    for name, table in (("results", results_table), ("tests", tests_table), ("dev", dev_table)):
+    tables = {"results": results_table, "tests": tests_table, "dev": dev_table, "v2": v2_table}
+    for name, table in tables.items():
         text = fill(text, name, table())
     path.write_text(text)
 

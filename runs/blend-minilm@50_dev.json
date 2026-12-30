@@ -1,0 +1,25 @@
+{
+  "system": "blend-minilm@50_dev",
+  "config": {
+    "blend": "weight * z(reranker) + (1 - weight) * z(dense)",
+    "first_stage": "bge-small",
+    "reranker": {
+      "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+      "revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a"
+    },
+    "depth": 50,
+    "folds": 5,
+    "fold_weights": [
+      0.4,
+      0.55,
+      0.4,
+      0.55,
+      0.55
+    ],
+    "split": "dev"
+  },
+  "seed": 0,
+  "timing": {},
+  "git_hash": "46b46998181d598be86bd2cdcd9ebb0d920d0f3b",
+  "code_modified": false
+}

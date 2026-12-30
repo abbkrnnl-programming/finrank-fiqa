@@ -249,3 +249,151 @@ Dense's top 100 for dev and test were already saved in `runs/bge-small_dev.trec`
 
 - Notes typed into a generated file are lost when it is generated again. That is why they have their own file.
 - The report quotes at most 25 words per document, because the licence of the dataset is unclear.
+
+## 8. v2, part 1: diagnosis, blending, and the embedder notebook
+
+**What.** On the branch `v2`, using DEV and TRAIN only: we measured where nDCG@10 is lost, blended reranker and dense scores with cross-validated weights, fixed the rule for a new embedder, and wrote `kaggle/03_embedders.ipynb`. The embedder results come after the notebook has been run.
+
+**Diagnosis** (`reports/v2_diagnosis.md`). Lost nDCG@10 is `1 - nDCG@10`. We split it by comparing three rankings of the same query: the top 100 in perfect order, the top 10 in perfect order, and the real one.
+
+- Dense loses 0.591 in total: 0.252 because the answer is not in the top 100, 0.228 because it is in the top 100 but not the top 10, and 0.111 from order inside the top 10.
+- The reranker can only fix the last two. A perfect one would stop at 0.748. So the first stage is the largest single problem, and that is why v2 looks for a better embedder.
+- The reranker moves 136 labelled answers into the top 10 but also pushes 80 out. That is why blending is worth a try.
+- When question and labelled answer share few words, both systems do badly (about 0.20) and the reranker adds almost nothing.
+
+**Blend.** `score = w * z(reranker) + (1 - w) * z(dense)`, with z-scores per query over the reranked documents. `w = 0` is dense alone and `w = 1` is the pure reranker.
+
+**Why cross-validation.** Choosing the best weight on 500 queries and reporting the score on the same 500 is too optimistic. Instead we split DEV into 5 folds. The weight for one fold is chosen on the other four, so every query is scored with a weight that never saw it. That is the held-out score.
+
+**Blend results** (`reports/blend_dev.json`, DEV nDCG@10, held out; dense alone is 0.409; p-values Holm-corrected over all 12 tests).
+
+| Reranker | Blend (95% CI) | Pure reranker | p vs dense | p vs pure | Weights over folds |
+|---|---|---|---|---|---|
+| minilm@20 | 0.423 (0.390 to 0.456) | 0.399 | 0.008 | 0.002 | 0.35 to 0.6 |
+| minilm@50 | 0.427 (0.394 to 0.460) | 0.390 | 0.005 | 0.001 | 0.4 to 0.55 |
+| minilm@100 | 0.427 (0.394 to 0.460) | 0.383 | 0.004 | 0.001 | 0.4 to 0.55 |
+| bge-m3@20 | 0.457 (0.424 to 0.490) | 0.452 | 0.001 | 0.250 | 0.75 to 0.8 |
+| bge-m3@50 | 0.465 (0.432 to 0.498) | 0.455 | 0.001 | 0.055 | 0.75 to 0.85 |
+| bge-m3@100 | 0.469 (0.436 to 0.502) | 0.455 | 0.001 | 0.019 | 0.75 to 0.85 |
+
+- All six blends beat dense significantly.
+- MiniLM alone scored below dense at every depth. Blended, it scores above. It knows something dense does not, but it should not decide alone.
+- For bge-m3 the blend beats the pure reranker significantly only at depth 100. At 20 and 50 the gain is not significant.
+- The strong reranker gets a high weight and the weak one about half. The weights hardly change between folds, so they are stable.
+- The blend adds almost no time to reranking, but bge-m3 still needs seconds per query (section 6). Nothing has been chosen from this table yet.
+
+**The embedder rule** (`reports/v2_selection_rules.md`), committed before the notebook was run: highest DEV nDCG@10 among the models that beat bge-small significantly and have a p95 under 500 ms on this Mac. If none passes, bge-small stays.
+
+**Memorization check.** Public models may have been trained on FiQA's TRAIN labels. Then they would look better on TRAIN than they are on new questions. We compare each model's lead over bge-small on 1,000 TRAIN queries with its lead on DEV: `excess = lead(TRAIN) - lead(DEV)`. Using the lead and not the raw score matters, because TRAIN questions may simply be easier. The check has blind spots: a model that also saw the DEV questions shows no gap, and bge-small may have seen FiQA itself.
+
+**Pitfalls.**
+
+- Every model wants different prompts: DenseOn `query: ` and `document: `, Qwen3 an instruction before the query, gte none. A wrong prompt gives no error, only worse results. The notebook stops if our prompt differs from the one saved with the model.
+- gte and Qwen3 are stored in half precision. We load them in float32, so that Kaggle and this Mac give the same vectors.
+- All models read at most 512 tokens, for a fair comparison with bge-small. gte and Qwen3 could read more.
+- The model cards list FiQA TEST scores. We saw them, but the rule does not use them.
+- Held-out scores of different folds are not fully independent, because their training folds overlap. The p-values are therefore approximate.
+- The notebook was rehearsed on this Mac with 100 documents and 40 queries, including an interruption, a resume and the import checks. The GPU itself is only tested by the 100-item check on Kaggle.
+
+## 9. v2, part 2: choosing the embedder
+
+**What.** The vectors from Kaggle passed every import check. We measured latency on this Mac, compared the three models with bge-small on DEV, and applied the rule committed before the notebook was run. TEST was not used.
+
+**DEV results** (`reports/v2_embedders.json`, 500 queries; p against bge-small on nDCG@10, Holm-corrected over 3; latency from `reports/v2_embedder_latency.json`).
+
+| Model | nDCG@10 (95% CI) | p | Recall@100 | MRR@10 | p50 / p95 |
+|---|---|---|---|---|---|
+| bge-small | 0.409 (0.377 to 0.442) |  | 0.713 | 0.488 | 11 / 16 ms |
+| denseon | 0.569 (0.537 to 0.601) | 0.0003 | 0.885 | 0.648 | 33 / 35 ms |
+| gte-modernbert | 0.506 (0.472 to 0.539) | 0.0003 | 0.811 | 0.589 | 31 / 33 ms |
+| qwen3-0.6b | 0.423 (0.391 to 0.456) | 0.18 | 0.755 | 0.487 | 155 / 171 ms |
+
+**Choice: DenseOn.** It has the highest score, beats bge-small significantly and is far below 500 ms. gte-modernbert also passes, but scores lower. Qwen3 is the largest model, and it is not significantly better than bge-small here. Bigger is not automatically better.
+
+- DenseOn alone scores higher on DEV than the best blend of bge-small and the large reranker (0.469, section 8), in milliseconds instead of seconds. We did not run a paired test for that pair.
+- Its Recall@100 is much higher than bge-small's. The diagnosis said that the first stage loses the most, and this is where the gain is.
+
+**Memorization check** (nDCG@10; lead means the difference to bge-small).
+
+| Model | TRAIN (1,000) | DEV (500) | Lead TRAIN / DEV | Excess (95% CI) |
+|---|---|---|---|---|
+| bge-small | 0.430 | 0.409 |  |  |
+| denseon | 0.584 | 0.569 | +0.155 / +0.160 | -0.005 (-0.033 to +0.023) |
+| gte-modernbert | 0.502 | 0.506 | +0.072 / +0.096 | -0.024 (-0.052 to +0.003) |
+| qwen3-0.6b | 0.432 | 0.423 | +0.002 / +0.014 | -0.012 (-0.037 to +0.014) |
+
+`excess = lead(TRAIN) - lead(DEV)`. If a model had learned FiQA's TRAIN labels, the excess should be clearly positive. All three intervals contain 0, so there is no sign of that.
+
+**What this does not prove.** A model that saw the whole dataset, DEV and TEST included, would also show no gap. FiQA's texts come from public forum posts, which are common in training data. DenseOn's training mixture was explored mostly with BEIR scores, and its final training data is not public. bge-small may have seen such data too. In an interview, say "no sign of TRAIN label memorization", not "the model is clean".
+
+**Pitfalls.**
+
+- Plugging the Mac in started a photo sync. The first latency run happened at a load of 12, and Qwen3's p95 was 604 ms, above the limit. Before looking at any quality score we decided to repeat it once below a load of 2.5 and to use that result. Qwen3's p95 was then 171 ms. Both files are kept (`reports/v2_embedder_latency_busy.json`). It did not matter in the end, because Qwen3 failed the significance rule anyway.
+- "Plugged in" is not the same as "idle". Check the load as well.
+
+## 10. v2, part 3: fusion with BM25, a new diagnosis, and the reranking notebook
+
+**What.** Still DEV only. We committed the rules for the two v2 systems first (`reports/v2_stage2_rules.md`), then tested whether BM25 helps DenseOn, looked again at where nDCG@10 is lost, and wrote `kaggle/04_rerank_v2.ipynb`. The reranker results come after the notebook has been run.
+
+**The rules in short.**
+
+- Fast system: DenseOn alone, unless its fusion with BM25 is significantly better on nDCG@10 and has a p95 under 500 ms.
+- Quality system: the best reranked or blended system, only if it is significantly better than the fast one after Holm correction over all candidates. No latency limit.
+
+**Fusion** (`reports/v2_fusion.json`). `score = alpha * z(DenseOn) + (1 - alpha) * z(BM25)`, alpha by 5-fold cross-validation, held-out scores.
+
+| System | nDCG@10 (95% CI) | Recall@100 | MRR@10 |
+|---|---|---|---|
+| BM25 tuned | 0.269 (0.239 to 0.300) | 0.537 | 0.328 |
+| DenseOn | 0.569 (0.537 to 0.600) | 0.885 | 0.648 |
+| DenseOn + BM25 | 0.574 (0.541 to 0.605) | 0.886 | 0.654 |
+
+- Fusion against DenseOn on nDCG@10: p = 0.13. That is not significant, so the rule keeps **DenseOn alone as the fast system**.
+- Every fold chose alpha = 0.95, so BM25 gets only 5% of the weight. A strong embedder leaves little for keyword search to add here.
+- "Not significant" does not mean "no effect". It means that 500 queries cannot tell this small difference from chance. The simpler system wins in that case.
+- The fusion's latency was not measured, because it could not change the choice any more.
+
+**Diagnosis of the fast system** (`reports/v2_diagnosis_fast.md`).
+
+| Lost nDCG@10 | bge-small | DenseOn |
+|---|---|---|
+| Not in top 100 | 0.252 | 0.096 |
+| In top 100 but not top 10 | 0.228 | 0.213 |
+| In top 10 but imperfect | 0.111 | 0.122 |
+| Total | 0.591 | 0.431 |
+
+- The new embedder fixed mostly the first part: answers that were never found. The other two parts hardly changed.
+- So the largest problem has moved from finding to ordering, and ordering is what a reranker does. That is why reranking is the right next step now.
+- A perfect reranker would reach 0.843 on DenseOn's top 50 and 0.764 on its top 20. This is a ceiling, not a forecast.
+- Questions that share few words with their answer are still the hardest group (0.363).
+
+**The notebook.** It scores DenseOn's top 50 for the 500 DEV queries (25,000 pairs) with Qwen3-Reranker-4B, mxbai-rerank-large-v2 and bge-reranker-v2-m3. Each GPU holds one copy of the model and scores every second pair.
+
+**How a language model reranks.** Qwen3 and mxbai are language models. The prompt shows the question and the document and asks for a judgment: "yes" or "no" for Qwen3, "1" or "0" for mxbai. We read how strongly the model prefers one next word over the other: `score = logit(yes) - logit(no)`. No text is generated. bge is a classic cross-encoder that outputs one number.
+
+**What is checked before the long work.**
+
+- The prompt is compared with the text from the model card, and the card's own example must get about the card's scores.
+- 100 random pairs per model: no NaN, a good answer beats a bad one, and float16 agrees with float32.
+- The longest texts must fit in memory.
+- The time for all pairs is estimated. A model that needs more than 5 hours is cut to the top 20, and that is recorded.
+
+**What this Mac can check** (8 GB RAM).
+
+| Model | Check here | Check on Kaggle |
+|---|---|---|
+| bge-reranker-v2-m3 | 50 pairs in float32 | float16 against float32 |
+| mxbai-rerank-large-v2 | 10 pairs in float16 | float16 against float32 |
+| Qwen3-Reranker-4B | none, it does not fit | float16 against float32, split over both GPUs |
+
+So Qwen's scores have no independent check on a second machine. This is weaker than for the other models, and we say so.
+
+**Why float16 needs its own limit.** The old import limit (0.01) was for float32 against float32. float16 keeps only about three digits, so scores move a little. On this Mac, 50 bge pairs moved by at most 0.006. For larger models we expect more, so the limit is 0.5 with a correlation above 0.999. It was fixed before any Kaggle score was seen.
+
+**Pitfalls.**
+
+- Cutting a finished prompt at a maximum length can remove the instruction at its end, because the document comes before it. We cut the document to 1,024 tokens first and then build the prompt. Only 0.8% (Qwen3, mxbai) to 1.0% (bge) of the pairs are cut.
+- float16 can overflow on a rare text. Such pairs are scored again in float32 and counted, so hours of work are not lost.
+- A check that stops the notebook is useful before the long work and harmful after it. The last comparison is therefore only recorded, and the import decides.
+- The rehearsal on this Mac used the small Qwen3-Reranker-0.6B in place of the 4B model, with a forced overflow, an interruption and the cut to a smaller depth. The two GPUs, the 4B model's memory use and its speed are only tested on Kaggle.
+- bge-reranker-v2-m3 is scored in float16 here and with longer documents than in v1, so its scores are not identical to v1.

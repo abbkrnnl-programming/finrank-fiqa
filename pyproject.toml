@@ -7,6 +7,7 @@ dependencies = [
     "bm25s",
     "pystemmer",
     "sentence-transformers",
+    "torch",
     "numpy",
     "lightgbm",
     "ranx",
@@ -16,10 +17,20 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "accelerate>=1.16.0",
     "matplotlib>=3.11.2",
     "pytest",
     "ruff",
 ]
+
+# On Linux (CI), use the CPU build of PyTorch instead of the much larger CUDA build.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu", marker = "sys_platform == 'linux'" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]
@@ -40,4 +51,6 @@ select = ["E", "F", "I", "UP", "B", "ANN"]
 
 [tool.ruff.lint.per-file-ignores]
 "kaggle/*.py" = ["E402"]  # notebook cells import after installing packages
+"scripts/write_diagnosis.py" = ["E501"]  # report text with numbers filled in
+"scripts/diagnose_fast.py" = ["E501"]  # the same
 "kaggle/*.ipynb" = ["E501"]  # generated; one line holds the packed inputs

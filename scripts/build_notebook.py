@@ -10,18 +10,36 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from finrank import rerank
+from finrank import embedders, rerank, rerank_v2
 from finrank.data import load_corpus, load_queries
 from finrank.runs import ROOT, git_state
 
 PLACEHOLDER = "__GIT_HASH__"
-INPUTS_PLACEHOLDER = "__INPUTS__"  # only in notebooks that score pairs
+INPUTS_PLACEHOLDER = "__INPUTS__"  # only in notebooks listed in INPUTS
 
 
 def reranker_inputs() -> str:
     name, run = rerank.first_stage_run()
     queries = load_queries("dev") | load_queries("test")
     return rerank.pack(rerank.make_inputs(name, run, queries, load_corpus()))
+
+
+def embedder_inputs() -> str:
+    """DEV and TRAIN queries only: v2 does not touch the TEST queries before the final system."""
+    inputs = embedders.make_inputs(load_queries("dev"), load_queries("train"), load_corpus())
+    return rerank.pack(inputs)
+
+
+def reranker_v2_inputs() -> str:
+    """DEV queries only."""
+    return rerank.pack(rerank_v2.notebook_inputs(load_queries("dev"), load_corpus()))
+
+
+INPUTS = {
+    "02_rerank": reranker_inputs,
+    "03_embedders": embedder_inputs,
+    "04_rerank_v2": reranker_v2_inputs,
+}
 
 
 def build(source: str, git_hash: str, inputs: str = "") -> dict[str, Any]:
@@ -61,7 +79,7 @@ def main() -> None:
         sys.exit("Commit code, runs and reports first, so the git hash describes the notebook.")
     output = path.with_suffix(".ipynb")
     source = path.read_text()
-    inputs = reranker_inputs() if INPUTS_PLACEHOLDER in source else ""
+    inputs = INPUTS[path.stem]() if path.stem in INPUTS else ""
     output.write_text(json.dumps(build(source, state["git_hash"], inputs), indent=1) + "\n")
     print(f"Wrote {output.relative_to(ROOT)} for commit {state['git_hash']}")
 

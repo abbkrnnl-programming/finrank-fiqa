@@ -1,4 +1,7 @@
-"""Choose the final systems on DEV. The rules are explained in reports/selection_rules.md."""
+"""Choose systems on DEV.
+
+The rules: reports/selection_rules.md (v1), v2_selection_rules.md and v2_stage2_rules.md.
+"""
 
 BASELINE = "bge-small"
 SIGNIFICANCE = 0.05
@@ -16,3 +19,39 @@ def choose(ndcg: dict[str, float], p_holm: dict[str, float], allowed: set[str]) 
     best = max((name for name in ndcg if name in allowed | {BASELINE}), key=ndcg.__getitem__)
     better = ndcg[best] > ndcg[BASELINE] and p_holm[best] < SIGNIFICANCE
     return best if better else BASELINE
+
+
+def choose_embedder(
+    ndcg: dict[str, float], p_holm: dict[str, float], p95_ms: dict[str, float]
+) -> str:
+    """v2: the best nDCG@10 among models that are significantly better than bge-small and fast."""
+    passed = [
+        name
+        for name in p_holm
+        if ndcg[name] > ndcg[BASELINE]
+        and p_holm[name] < SIGNIFICANCE
+        and p95_ms[name] < LATENCY_LIMIT_MS
+    ]
+    return max(passed, key=lambda name: (ndcg[name], -p95_ms[name]), default=BASELINE)
+
+
+def choose_fast(
+    single: str, fused: str, ndcg: dict[str, float], p_value: float, p95_ms: float | None
+) -> str:
+    """v2 stage 2: the single system, unless the fusion is significantly better and fast."""
+    if ndcg[fused] <= ndcg[single] or p_value >= SIGNIFICANCE:
+        return single
+    if p95_ms is None:
+        raise ValueError("the fusion is significantly better: measure its latency first")
+    return fused if p95_ms < LATENCY_LIMIT_MS else single
+
+
+def choose_quality(
+    ndcg: dict[str, float], p_holm: dict[str, float], fast_ndcg: float
+) -> str | None:
+    """v2 stage 2: the best system that beats the fast one significantly, or None.
+
+    Order ndcg by depth, pure before blended: the first one wins a tie.
+    """
+    passed = [n for n, score in ndcg.items() if score > fast_ndcg and p_holm[n] < SIGNIFICANCE]
+    return max(passed, key=ndcg.__getitem__, default=None)

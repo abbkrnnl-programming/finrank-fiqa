@@ -8,7 +8,7 @@ Successor of [fintrust-search](https://github.com/abbkrnnl-programming/fintrust-
 - **Suspicion, not proven:** content features may partly predict the labelling rule.
 - **Conclusion:** the score measured agreement with the rule, not real relevance. That is why this project uses human labels.
 
-**Hardware:** Apple Silicon Mac, 16 GB RAM, no CUDA. PyTorch runs on CPU locally (MPS does not work with our PyTorch on macOS 14). GPU steps run on Kaggle.
+**Hardware:** Apple Silicon Mac, 8 GB RAM, no CUDA. PyTorch runs on CPU locally (MPS does not work with our PyTorch on macOS 14). GPU steps run on Kaggle.
 
 **Stack:** Python 3.11, bm25s, sentence-transformers, numpy, pystemmer, lightgbm, ranx (or pytrec_eval), ir_datasets, fastapi, pytest, ruff. No Java, no MLflow, no FAISS.
 
@@ -21,6 +21,13 @@ Successor of [fintrust-search](https://github.com/abbkrnnl-programming/fintrust-
 5. Keep `NOTES.md`: after each task, append a plain-language explanation (for a student preparing for interviews) of WHAT was built, WHY this design, the key formula, and what the results mean. Include pitfalls you hit.
 6. Small, readable code over clever code. Type hints. One module per stage in `src/finrank/`.
 
+## Git
+
+- Commit each finished step separately, with a clear message.
+- After each finished v2 stage: push `v2`, merge it into `main` with a normal merge commit (`git merge --no-ff v2`, no squash, no rebase) and push `main`. Then check that CI is green.
+- CI (`.github/workflows/ci.yml`) runs ruff and pytest without downloads. Tests use toy data. Skip a test that needs a model or dataset.
+- The user is the only author. No co-author or tool lines in commits.
+
 ## Hybrid setup (Mac + Kaggle)
 
 - **Who runs what.** Claude writes all code and runs everything light on this Mac. The user runs the GPU steps (corpus encoding, cross-encoder scoring) on Kaggle.
@@ -30,13 +37,15 @@ Successor of [fintrust-search](https://github.com/abbkrnnl-programming/fintrust-
 - **Final systems**, chosen on DEV by `reports/selection_rules.md`: `bge-m3@100` (dense + bge-reranker-v2-m3 on the top 100) for best quality, dense alone under 500 ms. TEST has been used for them; do not change the choice because of TEST scores.
 - **README tables and plot** are generated: change a report, then run `scripts/build_readme.py`. Never type numbers into the tables.
 - **Error analysis** uses DEV queries only, never single TEST queries.
+- **v2** happens on the branch `v2`, with DEV and TRAIN only. TEST stays locked until one final v2 system is frozen and committed. The embedder is chosen by `reports/v2_selection_rules.md`; TRAIN scores are only a memorization check. Chosen: DenseOn (`reports/v2_embedders.json`). Settings and prompts are in `src/finrank/embedders.py`.
+- **v2 systems** are chosen by `reports/v2_stage2_rules.md`. Fast system: DenseOn alone (`reports/v2_fusion.json`; fusion with BM25 was not significantly better). Quality system: open until `kaggle/04_rerank_v2.ipynb` has been run. Settings and prompts are in `src/finrank/rerank_v2.py`.
 - **LightGBM runs in its own process** and reads features saved to disk. Never import it together with PyTorch: their OpenMP copies crash or hang.
 - **Kaggle notebooks** live in `kaggle/`, are self-contained and work with "Run All". Each one must:
   - pin package versions and download the data itself;
   - first run a 100-item check and stop if it fails;
   - save checkpoints;
   - write one output zip with the results plus a JSON (config, git hash, seed, GPU, timing). The git hash is a constant set when the notebook is generated.
-- **Importing.** Kaggle output enters the project only through `scripts/import_kaggle.py`, which checks row counts, ids, vector size, NaN, and that 50 documents re-encoded on this Mac match with cosine > 0.999. For reranker scores, 50 pairs per model re-scored on this Mac must differ by less than 0.01.
+- **Importing.** Kaggle output enters the project only through `scripts/import_kaggle.py`, which checks row counts, ids, vector size, NaN, and that 50 documents re-encoded on this Mac match with cosine > 0.999. For reranker scores, 50 pairs per model re-scored on this Mac must differ by less than 0.01. For the v2 embedders, 50 documents and 50 queries per model must match with cosine > 0.999. The v2 rerankers run in float16: against float32 they may differ by less than 0.5 with a correlation above 0.999. On this Mac, bge is re-scored in float32 (50 pairs, limit 0.01) and mxbai in float16 (10 pairs). Qwen3-Reranker-4B does not fit and is checked only on Kaggle.
 - **Latency** numbers are measured on this Mac's CPU, never on Kaggle.
 
 ## Layout
