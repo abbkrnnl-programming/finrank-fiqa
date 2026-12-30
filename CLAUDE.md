@@ -21,6 +21,13 @@ Successor of [fintrust-search](https://github.com/abbkrnnl-programming/fintrust-
 5. Keep `NOTES.md`: after each task, append a plain-language explanation (for a student preparing for interviews) of WHAT was built, WHY this design, the key formula, and what the results mean. Include pitfalls you hit.
 6. Small, readable code over clever code. Type hints. One module per stage in `src/finrank/`.
 
+## Git
+
+- Commit each finished step separately, with a clear message.
+- After each finished v2 stage: push `v2`, merge it into `main` with a normal merge commit (`git merge --no-ff v2`, no squash, no rebase) and push `main`. Then check that CI is green.
+- CI (`.github/workflows/ci.yml`) runs ruff and pytest without downloads. Tests use toy data. Skip a test that needs a model or dataset.
+- The user is the only author. No co-author or tool lines in commits.
+
 ## Hybrid setup (Mac + Kaggle)
 
 - **Who runs what.** Claude writes all code and runs everything light on this Mac. The user runs the GPU steps (corpus encoding, cross-encoder scoring) on Kaggle.
