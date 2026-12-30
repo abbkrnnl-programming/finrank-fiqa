@@ -1,6 +1,7 @@
 """Compare rerankers and ensembles on DenseOn's DEV rankings, and choose the quality system.
 
-Writes reports/v2_rerankers.json. The rules are in reports/v2_stage2_rules.md and
+Writes reports/v2_rerankers.json, the tables in reports/v2_rerankers.md, and the frozen system in
+reports/v2_final.json. The rules are in reports/v2_stage2_rules.md and
 reports/v2_ensemble_rules.md. Weights are chosen by 5-fold cross-validation, so every score of a
 mix is a held-out score. The model scores come from Kaggle.
 """
@@ -34,6 +35,12 @@ def mean(scores: dict[str, float]) -> float:
     return float(np.mean(list(scores.values())))
 
 
+def spearman(a: list[float], b: list[float]) -> float:
+    """Rank correlation. There are no ties here."""
+    ranks = [np.argsort(np.argsort(values)) for values in (a, b)]
+    return float(np.corrcoef(*ranks)[0, 1])
+
+
 def analyse_failures(
     mixer: Mixer, pure: dict[str, dict[str, float]], folds: list[list[str]], qrels: Qrels
 ) -> dict[str, Any]:
@@ -55,13 +62,83 @@ def analyse_failures(
             "gain": mixed - better,
             "weights_on_all_dev": weights,
         }
+    gains = [pair["gain"] for pair in pairs.values()]
     return {
         "queries": len(qrels),
         "queries_without_relevant_candidate": len(qrels) - len(fixable),
         "all_four_fail": len(set.intersection(*failed.values())),
         "all_four_fail_fixable": len(set.intersection(*failed.values()) & fixable),
         "pairs": pairs,
+        "spearman_with_gain": {
+            "overlap_all": spearman([p["all"]["jaccard"] for p in pairs.values()], gains),
+            "overlap_fixable": spearman([p["fixable"]["jaccard"] for p in pairs.values()], gains),
+            "ndcg_correlation": spearman([p["ndcg_correlation"] for p in pairs.values()], gains),
+        },
     }
+
+
+def write_tables(report: dict[str, Any]) -> None:
+    """The same numbers as in the JSON, for reading."""
+    fast = report["fast"]
+    low, high = fast["ci95"]["ndcg@10"]
+    lines = [
+        "# v2 rerankers and ensembles on DEV",
+        "",
+        "Written by `scripts/compare_rerankers_v2.py` from the same numbers as `v2_rerankers.json`. "
+        "500 queries, held-out scores for every mix. Weights are the best ones on all of DEV, in the "
+        "order of the name.",
+        "",
+        "| System | nDCG@10 (95% CI) | MRR@10 | p against DenseOn (Holm, 20) "
+        "| p against the best (Holm) | Weights |",
+        "|---|---|---|---|---|---|",
+        f"| {FAST} | {fast['metrics']['ndcg@10']:.3f} ({low:.3f} to {high:.3f}) "
+        f"| {fast['metrics']['mrr@10']:.3f} | | | |",
+    ]
+    for name, row in report["systems"].items():
+        low, high = row["ci95"]["ndcg@10"]
+        against = report["p_value_holm_against_best"].get(name)
+        weights = " / ".join(f"{w:.2f}" for w in row.get("weights_on_all_dev", []))
+        mark = "**" if name == report["quality_system"] else ""
+        note = "best" if name == report["best"] else (f"{against:.3f}" if against else "")
+        lines.append(
+            f"| {mark}{name}{mark} | {row['metrics']['ndcg@10']:.3f} ({low:.3f} to {high:.3f}) "
+            f"| {row['metrics']['mrr@10']:.3f} | {report['p_value_holm'][name]:.4f} "
+            f"| {note} | {weights} |"
+        )
+    lines += ["", f"Chosen by the rules: **{report['quality_system'] or FAST}**.", ""]
+    for depth, result in report["failures"].items():
+        lines += [
+            f"## Failures on the {depth}",
+            "",
+            "A failure is a query with no relevant document in the top 10. For "
+            f"{result['queries_without_relevant_candidate']} of {result['queries']} queries the "
+            f"{depth} holds no relevant document, so no reranker can fix them. All four systems fail "
+            f"together on {result['all_four_fail']} queries, {result['all_four_fail_fixable']} of "
+            "them fixable.",
+            "",
+            "| Pair | Fails: first / second / both | Overlap | Fixable: first / second / both "
+            "| Overlap, fixable | Correlation of nDCG@10 | Mix | Gain over the better one |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        for name, pair in result["pairs"].items():
+            cells = []
+            for kind in ("all", "fixable"):
+                o = pair[kind]
+                cells.append(f"{o['first_fails']} / {o['second_fails']} / {o['both_fail']}")
+                cells.append(f"{o['jaccard']:.2f}")
+            lines.append(
+                f"| {name} | {' | '.join(cells)} | {pair['ndcg_correlation']:.2f} "
+                f"| {pair['mix_ndcg@10']:.3f} | {pair['gain']:+.3f} |"
+            )
+        rho = result["spearman_with_gain"]
+        lines += [
+            "",
+            f"Spearman correlation with the gain, over only 6 pairs: overlap {rho['overlap_all']:+.2f}, "
+            f"fixable overlap {rho['overlap_fixable']:+.2f}, nDCG@10 correlation "
+            f"{rho['ndcg_correlation']:+.2f}.",
+            "",
+        ]
+    (ROOT / "reports" / "v2_rerankers.md").write_text("\n".join(lines))
 
 
 def main() -> None:
@@ -139,6 +216,19 @@ def main() -> None:
     } | git_state()
     (ROOT / "reports" / "v2_rerankers.json").write_text(json.dumps(report, indent=2) + "\n")
 
+    write_tables(report)
+    final: dict[str, Any] = {"split": "dev", "fast_system": FAST, "quality_system": choice}
+    if choice is not None:
+        final |= {
+            "depth": details[choice]["depth"],
+            "rerankers": [m for m in SHORT if SHORT[m] in details[choice]["rerankers"]],
+            "weight_order": details[choice].get("weight_order", details[choice]["rerankers"]),
+            "weights": details[choice].get("weights_on_all_dev", [1.0]),
+            "weights_from": "best on all DEV queries",
+        }
+    final |= {"chosen_by": ["v2_stage2_rules.md", "v2_ensemble_rules.md"]} | git_state()
+    (ROOT / "reports" / "v2_final.json").write_text(json.dumps(final, indent=2) + "\n")
+
     print(f"{FAST:28} {mean(fast):.4f}")
     for name in names:
         low, high = report["systems"][name]["ci95"]["ndcg@10"]
@@ -148,7 +238,6 @@ def main() -> None:
             f"{details[name].get('fold_weights', '')} {details[name].get('weights_on_all_dev', '')}"
         )
     print("best:", best, "| choice:", choice)
-    print(json.dumps(failures, indent=1))
 
 
 if __name__ == "__main__":
