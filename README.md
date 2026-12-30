@@ -87,6 +87,37 @@ because of it: choosing by TEST scores would make them unreliable.
 
 [reports/per_query.md](reports/per_query.md) lists wins, losses and the ten worst failures.
 
+## v2 in progress (DEV only)
+
+> **These are DEV scores, not final results.** They cannot be compared with the TEST table above. TEST
+> stays locked until one final v2 system is frozen.
+
+v2 looks for a better first stage and a better reranker. The rules for
+[the embedder](reports/v2_selection_rules.md) and for
+[the final systems](reports/v2_stage2_rules.md) were committed before the scores existed.
+
+<!-- v2:start -->
+| System (DEV, 500 queries) | nDCG@10 (95% CI) | Recall@100 | Latency p50 / p95 | Test on nDCG@10 |
+|---|---|---|---|---|
+| bge-small (v1) | 0.409 (0.377–0.442) | 0.713 | 11.1 ms / 15.5 ms | – |
+| gte-modernbert-base | 0.506 (0.472–0.539) | 0.811 | 31.1 ms / 32.9 ms | p = 0.0003 against bge-small |
+| Qwen3-Embedding-0.6B | 0.423 (0.391–0.456) | 0.755 | 0.16 s / 0.17 s | p = 0.182 against bge-small |
+| **DenseOn** | 0.569 (0.537–0.601) | 0.885 | 32.6 ms / 35.1 ms | p = 0.0003 against bge-small |
+| DenseOn + BM25 | 0.574 (0.541–0.605) | 0.886 | – | p = 0.134 against DenseOn |
+<!-- v2:end -->
+
+Paired randomization tests; the three against bge-small are corrected together with Holm's method. The
+fusion's latency was not measured, because it could no longer change the choice.
+
+- **Chosen so far: DenseOn alone** as the system for under 500 ms. Adding BM25 was not significantly
+  better, so the simpler system stays.
+- **The largest problem has moved** from finding the answer to ordering the results
+  ([diagnosis](reports/v2_diagnosis_fast.md)). Three stronger rerankers are next.
+- **DenseOn may have seen this data.** Its final training data is not public, and its training mixture was
+  explored mostly with BEIR scores, which include FiQA. Its lead over bge-small is not larger on TRAIN than
+  on DEV, so there is no sign that it memorized the TRAIN labels. That check cannot detect a model that saw
+  the whole dataset, DEV and TEST included.
+
 ## How the evaluation is protected
 
 - All settings (BM25 parameters, fusion weight, rerank depth) are chosen on DEV.
@@ -112,7 +143,7 @@ because of it: choosing by TEST scores would make them unreliable.
 - **Latency depends on the machine.** These times are for one laptop CPU.
 - **Truncation.** The models read at most 512 tokens, so the end of long answers is ignored.
 
-## What I learned from v1
+## What I learned from the predecessor
 
 The predecessor, [fintrust-search](https://github.com/abbkrnnl-programming/fintrust-search), was a
 university team project: a search engine for Reddit finance posts, with a learned ranking model on top
@@ -134,8 +165,8 @@ of BM25. (Numbers: [reports/fintrust_v1.json](reports/fintrust_v1.json), from co
 **Conclusion**
 
 - The score measured agreement with the rule, not real relevance. A better score did not show a better
-  search engine. That is why v2 uses human labels, keeps TEST apart, and checks known systems against
-  published scores first.
+  search engine. That is why this project uses human labels, keeps TEST apart, and checks known systems
+  against published scores first.
 
 ## Run it
 
