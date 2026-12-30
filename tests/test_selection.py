@@ -1,6 +1,13 @@
 import pytest
 
-from finrank.selection import choose, choose_embedder, choose_fast, choose_quality, is_fast
+from finrank.selection import (
+    choose,
+    choose_embedder,
+    choose_fast,
+    choose_quality,
+    is_fast,
+    prefer_simpler,
+)
 
 NDCG = {"bge-small": 0.40, "small-20": 0.42, "large-20": 0.45, "large-50": 0.45}
 P = {"small-20": 0.01, "large-20": 0.02, "large-50": 0.001}
@@ -55,3 +62,12 @@ def test_quality_system_must_beat_the_fast_one() -> None:
     p_holm = {"a@20": 0.01, "a@50": 0.01, "b@50": 0.01, "c@50": 0.06}
     assert choose_quality(ndcg, p_holm, 0.55) == "a@50"
     assert choose_quality(ndcg, p_holm, 0.65) is None
+
+
+def test_simpler_system_wins_unless_the_best_is_significantly_better() -> None:
+    ndcg = {"one@50": 0.60, "one@20": 0.59, "other@20": 0.58, "three@50": 0.62}
+    simplicity = {"one@50": (1, 50), "one@20": (1, 20), "other@20": (1, 20), "three@50": (3, 50)}
+    p = {"one@50": 0.5, "one@20": 0.2, "other@20": 0.2}
+    assert prefer_simpler("three@50", ndcg, p, simplicity) == "one@20"
+    assert prefer_simpler("three@50", ndcg, p | {"one@20": 0.01}, simplicity) == "other@20"
+    assert prefer_simpler("three@50", ndcg, dict.fromkeys(p, 0.01), simplicity) == "three@50"

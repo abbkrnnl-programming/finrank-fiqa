@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from finrank.evaluate import Run
 from finrank.rerank import make_inputs
 from finrank.runs import ROOT, load_run
 
@@ -161,3 +162,13 @@ def pair_texts(
     """The texts to score, query by query and best document first, as in the notebook."""
     rows = zip(inputs["query_ids"], inputs["doc_ids"], strict=True)
     return [(queries[query_id], corpus[doc_id]) for query_id, row in rows for doc_id in row]
+
+
+def load_scores(name: str) -> Run:
+    """The imported Kaggle scores: query id -> document id -> raw score."""
+    inputs = json.loads((ARTIFACT_DIR / "pairs_v2.json").read_text())
+    scores = np.load(ARTIFACT_DIR / f"scores_{name}.npy")
+    return {
+        q: dict(zip(docs, row.tolist(), strict=True))
+        for q, docs, row in zip(inputs["query_ids"], inputs["doc_ids"], scores, strict=True)
+    }
