@@ -9,13 +9,20 @@ that was used once per system.
 
 **In short**
 
+- The final system (v2) reaches nDCG@10 0.581 on TEST: DenseOn embeddings blended with
+  Qwen3-Reranker-4B. The first version (v1) reached 0.430. DenseOn alone gets 0.539 in about 33 ms per
+  query on a laptop CPU.
+- **Read v2 with care:** DenseOn may have seen FiQA during training ([details](#v2-results)).
+
+What v1 showed:
+
 - Dense retrieval (bge-small) is much better than BM25 and answers in about 11 ms on a laptop CPU.
 - A large cross-encoder (bge-reranker-v2-m3) improves the ranking further, but needs about 22
   seconds per query on that CPU, far too slow for live search.
 - Popular defaults did not help here: RRF fusion was significantly worse than dense alone, and the
   small MiniLM reranker scored lower at every depth (on DEV, significantly at depth 100).
 
-## Results on TEST (648 queries)
+## v1 results on TEST (648 queries)
 
 <!-- results:start -->
 | System | nDCG@10 (95% CI) | Published nDCG@10 | MRR@10 | Recall@100 | Latency p50 / p95 |
@@ -60,7 +67,7 @@ Convex fusion missed significance on DEV (Holm-adjusted p = 0.053), so it was no
 its gain is significant, for only about 5 ms of extra latency. We report this but do not change the choice
 because of it: choosing by TEST scores would make them unreliable.
 
-## Quality and latency (DEV, 500 queries)
+## v1 quality and latency (DEV, 500 queries)
 
 ![nDCG@10 against median latency for ten systems](reports/quality_vs_latency.png)
 
@@ -87,13 +94,48 @@ because of it: choosing by TEST scores would make them unreliable.
 
 [reports/per_query.md](reports/per_query.md) lists wins, losses and the ten worst failures.
 
-## v2 in progress (DEV only)
+## v2 results
 
-> **These are DEV scores, not final results.** They cannot be compared with the TEST table above. The
-> final v2 system is now frozen ([v2_final.json](reports/v2_final.json)). It has not been evaluated on
-> TEST yet.
+Both v2 systems were [frozen on DEV](reports/v2_final.json) and the
+[comparisons were fixed](reports/v2_test_plan.md) before any TEST label was loaded for them. They were
+evaluated once.
 
-v2 looks for a better first stage and a better reranker. The rules for
+<!-- v2-results:start -->
+| System (TEST, 648 queries) | nDCG@10 (95% CI) | MRR@10 | Recall@100 | Latency p50 / p95 |
+|---|---|---|---|---|
+| v1 fast: bge-small | 0.403 (0.375–0.432) | 0.488 | 0.696 | 10.9 ms / 12.2 ms |
+| v1 quality: bge-small + bge-reranker-v2-m3, top 100 | 0.430 (0.402–0.458) | 0.517 | 0.696 | 22.04 s / max 23.38 s |
+| **v2 fast: DenseOn** | 0.539 (0.511–0.566) | 0.618 | 0.860 | 32.6 ms / 35.1 ms |
+| **v2 quality: DenseOn + Qwen3-Reranker-4B**, top 20 | 0.581 (0.554–0.608) | 0.656 | 0.860 | – |
+<!-- v2-results:end -->
+
+Paired randomization tests, corrected together with Holm's method. All seven are significant:
+
+<!-- v2-tests:start -->
+| Comparison | Metric | Difference | Wins / losses | p (Holm) |
+|---|---|---|---|---|
+| v2 quality against v2 fast | nDCG@10 | +0.042 | 222 / 103 | 0.0007 |
+| v2 quality against v2 fast | MRR@10 | +0.039 | 129 / 62 | 0.0007 |
+| v2 fast against v1 fast | nDCG@10 | +0.135 | 339 / 81 | 0.0007 |
+| v2 fast against v1 fast | MRR@10 | +0.130 | 234 / 64 | 0.0007 |
+| v2 fast against v1 fast | Recall@100 | +0.163 | 221 / 15 | 0.0007 |
+| v2 quality against v1 quality | nDCG@10 | +0.151 | 356 / 60 | 0.0007 |
+| v2 quality against v1 quality | MRR@10 | +0.140 | 236 / 53 | 0.0007 |
+<!-- v2-tests:end -->
+
+- **The quality system needs a GPU.** Qwen3-Reranker-4B was scored on two Kaggle T4 GPUs and does not fit
+  on the 8 GB Mac, so it has no latency here.
+- **DenseOn may have seen this data.** Its final training data is not public, and its training mixture was
+  explored mostly with BEIR scores, which include FiQA. Its lead over bge-small is not larger on TRAIN than
+  on DEV, so there is no sign that it memorized the TRAIN labels. That check cannot detect a model that saw
+  the whole dataset, DEV and TEST included. So part of the gain over v1 may not carry over to new data.
+  Qwen3-Reranker-4B was not checked for this.
+
+### How v2 was chosen (DEV)
+
+> **These are DEV scores.** They cannot be compared with the TEST tables above.
+
+v2 looked for a better first stage and a better reranker. The rules for
 [the embedder](reports/v2_selection_rules.md), for
 [the final systems](reports/v2_stage2_rules.md) and for
 [ensembles](reports/v2_ensemble_rules.md) were committed before the scores were compared with labels.
@@ -114,8 +156,7 @@ v2 looks for a better first stage and a better reranker. The rules for
 
 Paired randomization tests, corrected with Holm's method: the three against bge-small together, and the
 rerankers together with all 20 candidates. The fusion's latency was not measured, because it could no
-longer change the choice. Qwen3-Reranker-4B was scored on two Kaggle T4 GPUs and does not fit on the 8 GB
-Mac, so it has no latency here.
+longer change the choice.
 
 - **Fast system: DenseOn alone**, for under 500 ms. Adding BM25 was not significantly better, so the
   simpler system stays.
@@ -124,10 +165,6 @@ Mac, so it has no latency here.
   simplest system stays ([all 20 candidates](reports/v2_rerankers.md)).
 - **The largest problem has moved** from finding the answer to ordering the results
   ([diagnosis](reports/v2_diagnosis_fast.md)).
-- **DenseOn may have seen this data.** Its final training data is not public, and its training mixture was
-  explored mostly with BEIR scores, which include FiQA. Its lead over bge-small is not larger on TRAIN than
-  on DEV, so there is no sign that it memorized the TRAIN labels. That check cannot detect a model that saw
-  the whole dataset, DEV and TEST included.
 
 ## How the evaluation is protected
 
@@ -135,7 +172,8 @@ Mac, so it has no latency here.
 - Only `scripts/eval_test.py` can load test labels. It saves all rankings before it reads a label, and
   refuses to evaluate a system twice.
 - Every result has a run file in `runs/` and a report in `reports/` with settings and git commit.
-- Kaggle output is accepted only if 50 items recomputed on this Mac match.
+- Kaggle output is accepted only if a sample recomputed on this Mac matches. The exception is
+  Qwen3-Reranker-4B, which does not fit here. For it, Kaggle compared 100 pairs in two precisions.
 
 ## Limitations
 
@@ -152,7 +190,7 @@ Mac, so it has no latency here.
 - **One dataset, one domain.** The results may not hold for other collections.
 - **Close results.** The choice between rerank depths rests on differences of at most 0.003 nDCG@10 on DEV.
 - **Latency depends on the machine.** These times are for one laptop CPU.
-- **Truncation.** The models read at most 512 tokens, so the end of long answers is ignored.
+- **Truncation.** The models read at most 512 tokens (the v2 rerankers 1,024), so the end of long answers is ignored.
 
 ## What I learned from the predecessor
 

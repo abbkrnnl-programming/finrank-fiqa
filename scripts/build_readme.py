@@ -151,6 +151,53 @@ def v2_table() -> str:
     return "\n".join(lines)
 
 
+def v2_results_table() -> str:
+    latency = {
+        "bge-small": read("latency")["latency"]["bge-small"],
+        "bge-m3@100": read("latency")["latency"]["bge-m3@100"],
+        "denseon": read("v2_embedder_latency")["latency"]["denseon"],
+    }
+    names = {
+        "bge-small": "v1 fast: bge-small",
+        "bge-m3@100": "v1 quality: bge-small + bge-reranker-v2-m3, top 100",
+        "denseon": "**v2 fast: DenseOn**",
+        "qwen+denseon@20": "**v2 quality: DenseOn + Qwen3-Reranker-4B**, top 20",
+    }
+    lines = [
+        "| System (TEST, 648 queries) | nDCG@10 (95% CI) | MRR@10 | Recall@100 "
+        "| Latency p50 / p95 |",
+        "|---|---|---|---|---|",
+    ]
+    for name, label in names.items():
+        report = read(f"test_{name}")
+        scores, (low, high) = report["metrics"], report["ci95"]["ndcg@10"]
+        lines.append(
+            f"| {label} | {scores['ndcg@10']:.3f} ({low:.3f}–{high:.3f}) | {scores['mrr@10']:.3f} "
+            f"| {scores['recall@100']:.3f} | {latency_cell(latency.get(name))} |"
+        )
+    return "\n".join(lines)
+
+
+def v2_tests_table() -> str:
+    labels = {
+        "qwen+denseon@20 vs denseon": "v2 quality against v2 fast",
+        "denseon vs bge-small": "v2 fast against v1 fast",
+        "qwen+denseon@20 vs bge-m3@100": "v2 quality against v1 quality",
+    }
+    metrics = {"ndcg@10": "nDCG@10", "mrr@10": "MRR@10", "recall@100": "Recall@100"}
+    lines = [
+        "| Comparison | Metric | Difference | Wins / losses | p (Holm) |",
+        "|---|---|---|---|---|",
+    ]
+    for key, row in read("v2_test_comparison")["comparisons"].items():
+        pair, metric = key.rsplit(" ", 1)
+        lines.append(
+            f"| {labels[pair]} | {metrics[metric]} | {row['difference']:+.3f} "
+            f"| {row['wins']} / {row['losses']} | {p_text(row['p_value_holm'])} |"
+        )
+    return "\n".join(lines)
+
+
 def draw_plot() -> None:
     systems = read("fusion_dev")["systems"] | read("rerank_dev")["systems"]
     latency = read("latency")["latency"]
@@ -238,7 +285,14 @@ def main() -> None:
     draw_plot()
     path = ROOT / "README.md"
     text = path.read_text()
-    tables = {"results": results_table, "tests": tests_table, "dev": dev_table, "v2": v2_table}
+    tables = {
+        "results": results_table,
+        "tests": tests_table,
+        "dev": dev_table,
+        "v2-results": v2_results_table,
+        "v2-tests": v2_tests_table,
+        "v2": v2_table,
+    }
     for name, table in tables.items():
         text = fill(text, name, table())
     path.write_text(text)
