@@ -528,7 +528,7 @@ All seven tests are significant, with an adjusted p of 0.0007. That is the small
 
 **Key formula.** Teacher loss: KL(softmax(teacher scores) || softmax(student scores)) over the documents of one question. Only the order and the distances within a question count, not the level of the scores.
 
-**What the numbers mean.** On this Mac, ettin-17m reranks 20 documents in 143 ms and MiniLM in 299 ms (`reports/v3_student_latency.json`, measured on battery, so preliminary). bge-reranker-v2-m3 needed about 5 seconds in v1.
+**What the numbers mean.** On this Mac, ettin-17m reranks 20 documents in 141 ms and MiniLM in 297 ms (`reports/v3_student_latency.json`, median of 20 questions). bge-reranker-v2-m3 needed about 5 seconds in v1.
 
 **Pitfalls.**
 

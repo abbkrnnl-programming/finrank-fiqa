@@ -82,15 +82,15 @@ part of the loss, which does not call it wrong.
 ## 4. Students
 
 Measured on this Mac's CPU (`reports/v3_student_latency.json`): median for the reranking step, one
-question at a time, at most 512 tokens per pair. **Preliminary:** the Mac was on battery. DenseOn adds
-about 33 ms (`reports/v2_embedder_latency.json`).
+question at a time, at most 512 tokens per pair, plugged in. Only 20 questions for 20 pairs and 10 for the
+others, so there is no p95 yet. DenseOn adds about 33 ms (`reports/v2_embedder_latency.json`).
 
 | Model | Parameters | Licence | 20 pairs | 50 pairs | 100 pairs | Seen FiQA TRAIN? |
 |---|---|---|---|---|---|---|
-| **[ettin-reranker-17m-v1](https://huggingface.co/cross-encoder/ettin-reranker-17m-v1)** | 16.9M | Apache 2.0 | **143 ms** | 290 ms | 540 ms | yes |
-| **[ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2)** | 22.7M | Apache 2.0 | **299 ms** | 620 ms | 1,167 ms | card names MS MARCO only |
-| [ettin-reranker-32m-v1](https://huggingface.co/cross-encoder/ettin-reranker-32m-v1) | 32.0M | Apache 2.0 | 334 ms | 705 ms | 1,337 ms | yes |
-| [ettin-reranker-68m-v1](https://huggingface.co/cross-encoder/ettin-reranker-68m-v1) | 68.4M | Apache 2.0 | 992 ms | 2,101 ms | 3,975 ms | yes |
+| **[ettin-reranker-17m-v1](https://huggingface.co/cross-encoder/ettin-reranker-17m-v1)** | 16.9M | Apache 2.0 | **141 ms** | 290 ms | 540 ms | yes |
+| **[ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2)** | 22.7M | Apache 2.0 | **297 ms** | 628 ms | 1,170 ms | card names MS MARCO only |
+| [ettin-reranker-32m-v1](https://huggingface.co/cross-encoder/ettin-reranker-32m-v1) | 32.0M | Apache 2.0 | 334 ms | 697 ms | 1,305 ms | yes |
+| [ettin-reranker-68m-v1](https://huggingface.co/cross-encoder/ettin-reranker-68m-v1) | 68.4M | Apache 2.0 | 993 ms | 2,096 ms | 4,000 ms | yes |
 
 **Suggestion: ettin-17m and MiniLM-L6.**
 
