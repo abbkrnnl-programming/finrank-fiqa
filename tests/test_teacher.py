@@ -1,4 +1,13 @@
+import json
+import zipfile
+from pathlib import Path
+
+import numpy as np
+import pytest
+
 from finrank import teacher
+from finrank.kaggle_import import ImportCheckError, import_rerankers_v2
+from finrank.rerank_v2 import pair_texts
 
 CORPUS = {f"d{i:03}": f"text {i}" for i in range(130)}
 RUN = {q: {f"d{i:03}": 1 - i / 200 for i in range(100)} for q in ("1", "2", "3")}
@@ -36,3 +45,38 @@ def test_held_out_queries_are_fixed_and_unique() -> None:
     first = teacher.held_out_ids(queries)
     assert len(set(first)) == 500 and set(first) <= queries.keys()
     assert first == teacher.held_out_ids(dict(reversed(queries.items())))
+
+
+def test_scores_of_lists_with_different_lengths_survive_the_import(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inputs = teacher.make_inputs(RUN, QRELS, QUERIES, CORPUS)
+    pairs = pair_texts(inputs, QUERIES, CORPUS)
+    settings = {"rerankers": {"toy": {}}, "check_dtype": "float32"}
+    monkeypatch.setattr(teacher, "config", lambda: settings)
+    scores = np.array([ord(q) + int(d.split()[1]) for q, d in pairs], dtype=np.float32)
+    rows = np.arange(0, len(pairs), 7)
+
+    def run_import(name: str, values: np.ndarray) -> Path:
+        meta = {"config": settings, "git_hash": "a" * 40, "seed": 0, "gpu": "toy", "timing": {}}
+        path, target = tmp_path / f"{name}.zip", tmp_path / name
+        with zipfile.ZipFile(path, "w") as archive:
+            arrays = {"scores_toy.npy": values, "check_toy.npy": np.stack([scores[rows]] * 2)}
+            for file_name, array in arrays.items():
+                with archive.open(file_name, "w") as file:
+                    np.save(file, array)
+            archive.writestr(teacher.PAIRS_FILE, json.dumps(inputs))
+            archive.writestr("meta.json", json.dumps(meta | {"depth": {"toy": len(pairs)}}))
+        size = (len(pairs), len(pairs))
+        import_rerankers_v2(
+            path, target, settings, inputs, pairs, rows, {}, size, None, teacher.PAIRS_FILE, True
+        )
+        return target
+
+    loaded = teacher.load_scores(run_import("good", scores[None]))
+    assert {q: list(row) for q, row in loaded.items()} == teacher.candidates(RUN, QRELS, CORPUS)
+    assert loaded["1"]["d120"] == ord("a") + 120 and loaded["3"]["d007"] == ord("c") + 7
+    with pytest.raises(ImportCheckError):
+        run_import("one_missing", scores[None, :-1])
+    with pytest.raises(ImportCheckError):
+        run_import("shuffled", scores[None, ::-1])

@@ -5,6 +5,7 @@ Usage: uv run python scripts/import_kaggle.py ~/Downloads/finrank_01_encode_corp
        uv run python scripts/import_kaggle.py ~/Downloads/finrank_03_embedders.zip
        uv run python scripts/import_kaggle.py ~/Downloads/finrank_04_rerank_v2.zip
        uv run python scripts/import_kaggle.py ~/Downloads/finrank_05_rerank_test.zip
+       uv run python scripts/import_kaggle.py ~/Downloads/finrank_06_teacher_train.zip
 """
 
 import argparse
@@ -15,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from finrank import data, dense, embedders, rerank, rerank_v2
+from finrank import data, dense, embedders, rerank, rerank_v2, teacher
 from finrank.kaggle_import import (
     ImportCheckError,
     import_embedders,
@@ -123,6 +124,27 @@ def test_scores(zip_path: Path) -> str:
     return f"Imported to {rerank_v2.TEST_ARTIFACT_DIR} ({results})"
 
 
+def teacher_scores(zip_path: Path) -> str:
+    """Qwen's scores for the TRAIN queries. The lists have different lengths, so it is one row."""
+    queries, corpus = data.load_queries("train"), data.load_corpus()
+    inputs = teacher.notebook_inputs(data.load_qrels("train"), queries, corpus)
+    pairs = rerank_v2.pair_texts(inputs, queries, corpus)
+    results = import_rerankers_v2(
+        zip_path,
+        teacher.ARTIFACT_DIR,
+        teacher.config(),
+        inputs,
+        pairs,
+        rerank_v2.check_rows(len(pairs)),
+        {},  # Qwen does not fit on this Mac: checked only on Kaggle, in float32
+        (len(pairs), len(pairs)),
+        rerank_v2.score_pairs,
+        teacher.PAIRS_FILE,
+        one_row=True,
+    )
+    return f"Imported to {teacher.ARTIFACT_DIR} ({results})"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("zip_path", type=Path)
@@ -134,6 +156,7 @@ def main() -> None:
         "inputs.json": embedder_vectors,
         "pairs_v2.json": reranker_v2_scores,
         "pairs_v2_test.json": test_scores,
+        teacher.PAIRS_FILE: teacher_scores,
     }
     run_import = next((kinds[name] for name in kinds if name in names), embeddings)
     try:

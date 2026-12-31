@@ -15,7 +15,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from finrank import data, dense, embedders, rerank, rerank_v2
+from finrank import data, dense, embedders, rerank, rerank_v2, teacher
 from finrank.kaggle_import import MAX_PRECISION_DIFFERENCE, MIN_CORRELATION
 from finrank.runs import ROOT
 
@@ -27,6 +27,7 @@ RERANK_SOURCE = (ROOT / "kaggle" / "02_rerank.py").read_text()
 EMBEDDERS_SOURCE = (ROOT / "kaggle" / "03_embedders.py").read_text()
 RERANK_V2_SOURCE = (ROOT / "kaggle" / "04_rerank_v2.py").read_text()
 TEST_SOURCE = (ROOT / "kaggle" / "05_rerank_test.py").read_text()
+TEACHER_SOURCE = (ROOT / "kaggle" / "06_teacher_train.py").read_text()
 
 
 def constant(name: str, source: str = SOURCE) -> Any:  # noqa: ANN401
@@ -43,7 +44,7 @@ def test_constants_match_the_project() -> None:
     assert constant("CONFIG", EMBEDDERS_SOURCE) == embedders.CONFIG
     assert constant("CONFIG", RERANK_V2_SOURCE) == rerank_v2.CONFIG
     assert constant("SMALL_DEPTH", RERANK_V2_SOURCE) == rerank_v2.SMALL_DEPTH
-    for source in (RERANK_V2_SOURCE, TEST_SOURCE):
+    for source in (RERANK_V2_SOURCE, TEST_SOURCE, TEACHER_SOURCE):
         assert constant("SEED", source) == rerank_v2.SEED
         assert constant("CHECK_SIZE", source) == rerank_v2.CHECK_SIZE
         assert constant("MAX_DIFFERENCE", source) == MAX_PRECISION_DIFFERENCE
@@ -54,6 +55,12 @@ def test_test_notebook_scores_only_the_frozen_system() -> None:
     config = constant("CONFIG", TEST_SOURCE)
     assert config == rerank_v2.frozen_config()
     assert list(config["rerankers"]) == rerank_v2.final_system()["rerankers"]
+
+
+def test_teacher_notebook_uses_the_v2_settings() -> None:
+    assert constant("CONFIG", TEACHER_SOURCE) == teacher.config()
+    assert constant("PACKAGES", TEACHER_SOURCE) == constant("PACKAGES", TEST_SOURCE)
+    assert f'"{teacher.PAIRS_FILE}"' in TEACHER_SOURCE
 
 
 def test_package_versions_match_the_lock_file() -> None:
@@ -80,7 +87,9 @@ def test_build_needs_the_placeholder() -> None:
         build("# %%\nx = 1\n", "a" * 40)
 
 
-@pytest.mark.parametrize("source", [RERANK_SOURCE, EMBEDDERS_SOURCE, RERANK_V2_SOURCE, TEST_SOURCE])
+@pytest.mark.parametrize(
+    "source", [RERANK_SOURCE, EMBEDDERS_SOURCE, RERANK_V2_SOURCE, TEST_SOURCE, TEACHER_SOURCE]
+)
 def test_notebook_gets_its_inputs_and_no_labels(source: str) -> None:
     notebook = build(source, "a" * 40, "PACKED")
     code = ["".join(c["source"]) for c in notebook["cells"] if c["cell_type"] == "code"]
@@ -98,7 +107,11 @@ def test_missing_inputs_are_an_error() -> None:
 
 @pytest.mark.parametrize(
     ("source", "pairs_file"),
-    [(RERANK_V2_SOURCE, "pairs_v2.json"), (TEST_SOURCE, "pairs_v2_test.json")],
+    [
+        (RERANK_V2_SOURCE, "pairs_v2.json"),
+        (TEST_SOURCE, "pairs_v2_test.json"),
+        (TEACHER_SOURCE, "pairs_v3_train.json"),
+    ],
 )
 def test_last_cell_can_be_run_twice(tmp_path: Path, source: str, pairs_file: str) -> None:
     """Deleting the checkpoints must not fail when they are already gone."""
@@ -123,6 +136,7 @@ def test_last_cell_can_be_run_twice(tmp_path: Path, source: str, pairs_file: str
     }
     only_recorded = "CONFIG GIT_HASH SEED GPU PACKAGES inputs depths score_seconds reused checks"
     names |= dict.fromkeys([*only_recorded.split(), "rescored"], 0)
+    names |= {"CONFIG": {"rerankers": ["toy"]}, "pairs": []}
     last_cell = source.split("# %%\n")[-1]
     for _ in range(2):
         exec(last_cell, dict(names))

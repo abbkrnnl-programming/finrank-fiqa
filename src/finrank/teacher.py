@@ -1,5 +1,7 @@
 """Which TRAIN pairs the v3 teacher scores on Kaggle. See reports/v3_plan.md."""
 
+import json
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -61,6 +63,18 @@ def notebook_inputs(
     if run.keys() != queries.keys():
         raise ValueError("the run does not cover all TRAIN queries")
     return make_inputs(run, qrels, queries, corpus)
+
+
+def load_scores(folder: Path = ARTIFACT_DIR) -> Run:
+    """The imported scores: query id -> document id -> Qwen's raw score."""
+    inputs = json.loads((folder / PAIRS_FILE).read_text())
+    (name,) = config()["rerankers"]
+    scores = iter(np.load(folder / f"scores_{name}.npy")[0].tolist())
+    lists = zip(inputs["query_ids"], inputs["doc_ids"], strict=True)
+    run = {q: {d: next(scores) for d in documents} for q, documents in lists}
+    if next(scores, None) is not None:
+        raise ValueError("more scores than pairs")
+    return run
 
 
 def config() -> dict[str, Any]:
