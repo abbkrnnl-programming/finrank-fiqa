@@ -514,3 +514,24 @@ All seven tests are significant, with an adjusted p of 0.0007. That is the small
 - The 20 queries were picked because they went badly. The share of each verdict among them is not a rate for the dataset.
 - Raw scores of the two models cannot be compared with each other: DenseOn gives a similarity, Qwen a logit. The z-scores in brackets are what the system adds up.
 - If these errors lead to a new system, it needs new rules on DEV and its own single TEST evaluation.
+
+## 14. v3, part 1: the plan
+
+**What.** `reports/v3_plan.md` plans a small reranker that learns from FiQA's TRAIN labels and from the v2 quality system. Nothing is trained yet. `src/finrank/train_student.py` has the training loop as a function with a docstring but without a body, and `tests/test_train_student.py` describes what it must do.
+
+**Why this design.**
+
+- This is called distillation: a large teacher scores many documents, and a small student learns to give the same order. The teacher says something about every document, but a label exists for only 2.6 documents per question.
+- An unlabelled document is not automatically wrong. If the teacher likes it, it is not used as a negative.
+- The loop does not know the loss. It gets `score`, `loss` and `evaluate` as functions, so it can be tested on a toy model in two seconds.
+- 500 TRAIN questions are held out for all choices. DEV is used only once, at the end.
+
+**Key formula.** Teacher loss: KL(softmax(teacher scores) || softmax(student scores)) over the documents of one question. Only the order and the distances within a question count, not the level of the scores.
+
+**What the numbers mean.** On this Mac, ettin-17m reranks 20 documents in 143 ms and MiniLM in 299 ms (`reports/v3_student_latency.json`, measured on battery, so preliminary). bge-reranker-v2-m3 needed about 5 seconds in v1.
+
+**Pitfalls.**
+
+- Always read what a "ready" model was trained on. The Ettin rerankers have seen FiQA TRAIN, so "untrained" is not really untrained for them.
+- The first latency run overlapped with tests on the same Mac and was thrown away.
+- Tests for code that does not exist yet are marked `xfail` for `NotImplementedError` only. A wrong result still fails.
