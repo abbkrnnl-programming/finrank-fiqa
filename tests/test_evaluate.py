@@ -5,6 +5,7 @@ import ranx
 from finrank.evaluate import (
     bootstrap_ci,
     holm,
+    kept_share,
     mean_scores,
     per_query_scores,
     randomization_test,
@@ -78,3 +79,19 @@ def test_p_values_are_plain_numbers_that_can_be_saved() -> None:
     a = {str(i): 1.0 for i in range(20)}
     b = {str(i): 0.0 for i in range(20)}
     assert type(randomization_test(a, b, resamples=100)) is float
+
+
+def test_kept_share() -> None:
+    baseline = {str(i): 0.5 for i in range(50)}
+    teacher = {q: 0.6 + int(q) / 1000 for q in baseline}
+    half = {q: (teacher[q] + 0.5) / 2 for q in baseline}
+    result = kept_share(half, teacher, baseline, resamples=200)
+    assert result["share"] == pytest.approx(0.5)
+    assert result["low"] == pytest.approx(0.5) and result["high"] == pytest.approx(0.5)
+    assert result["resamples_without_teacher_gain"] == 0
+    assert kept_share(baseline, teacher, baseline, resamples=10)["share"] == 0
+    noisy = {q: 0.5 + (0.3 if int(q) % 3 else -0.4) for q in baseline}
+    result = kept_share(noisy, teacher, baseline, resamples=500)
+    assert result["low"] < result["share"] < result["high"]
+    with pytest.raises(ValueError):
+        kept_share({"1": 0.5}, teacher, baseline)

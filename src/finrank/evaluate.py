@@ -65,6 +65,34 @@ def bootstrap_ci(
     return float(low), float(high)
 
 
+def kept_share(
+    student: dict[str, float],
+    teacher: dict[str, float],
+    baseline: dict[str, float],
+    resamples: int = 10_000,
+    seed: int = 0,
+) -> dict[str, float]:
+    """(student - baseline) / (teacher - baseline) of the means, with a 95% interval.
+
+    1 = the student keeps the teacher's whole gain, 0 = none of it, below 0 = worse than the
+    baseline. All three are resampled on the same queries. The interval means nothing if the
+    teacher's own gain is often 0 or less, so that share is returned too and should be 0.
+    """
+    if not student.keys() == teacher.keys() == baseline.keys():
+        raise ValueError("all systems must be scored on the same queries")
+    gains = np.array([[s[q] - baseline[q] for q in baseline] for s in (student, teacher)])
+    rng = np.random.default_rng(seed)
+    n = gains.shape[1]
+    means = np.array([gains[:, rng.integers(n, size=n)].mean(axis=1) for _ in range(resamples)])
+    low, high = np.percentile(means[:, 0] / means[:, 1], [2.5, 97.5])
+    return {
+        "share": float(gains[0].mean() / gains[1].mean()),
+        "low": float(low),
+        "high": float(high),
+        "resamples_without_teacher_gain": float((means[:, 1] <= 0).mean()),
+    }
+
+
 def randomization_test(
     a: dict[str, float], b: dict[str, float], resamples: int = 10_000, seed: int = 0
 ) -> float:
