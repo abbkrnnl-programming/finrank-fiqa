@@ -535,3 +535,19 @@ All seven tests are significant, with an adjusted p of 0.0007. That is the small
 - Always read what a "ready" model was trained on. The Ettin rerankers have seen FiQA TRAIN, so "untrained" is not really untrained for them.
 - The first latency run overlapped with tests on the same Mac and was thrown away.
 - Tests for code that does not exist yet are marked `xfail` for `NotImplementedError` only. A wrong result still fails.
+
+## 15. v3, part 2: TRAIN against DEV, and the teacher notebook
+
+**What.** The plan is approved, with rules for blending the student and for the share of the teacher's gain that it keeps. DenseOn ranked all 5,500 TRAIN questions. `kaggle/06_teacher_train.ipynb` scores 141,698 TRAIN pairs with Qwen3-Reranker-4B.
+
+**Why compare TRAIN and DEV first?** If the first stage had learned TRAIN by heart, the student would train on lists that are too easy, and the DenseOn part of the teacher would look better than it is.
+
+**Results** (`reports/v3_train_dev.json`). DenseOn has nDCG@10 0.561 on TRAIN and 0.569 on DEV. The labelled documents have a median rank of 6 on both. TRAIN is not easier, so nothing has to be corrected. BM25 is the control, because it has not learned from any text: DenseOn's lead over it is 0.311 on TRAIN and 0.300 on DEV, and the difference may be chance (95% interval -0.019 to +0.041).
+
+**Key formula.** Share kept = (student - DenseOn) / (teacher - DenseOn). It is a ratio of two uncertain numbers, so its interval is computed by resampling the questions, with the same questions for all three systems.
+
+**Pitfalls.**
+
+- The lists in the notebook have different lengths, because labelled documents were added. The scores are therefore saved as one long row, and the import puts them back by position. A test checks that a shuffled row is rejected.
+- The lists are sorted by document id. Otherwise the added documents at the end would show the labels.
+- The notebook was rehearsed on this Mac with a fake model: a crash in the middle, a restart from the checkpoints, the last cell twice, and the import. The real model is only tested by the 100-pair check on Kaggle.
