@@ -1,0 +1,2782 @@
+{
+  "split": "dev",
+  "system": "qwen+denseon@20",
+  "depth": 20,
+  "weights": {
+    "qwen": 0.6,
+    "denseon": 0.4
+  },
+  "queries": 500,
+  "ndcg@10": {
+    "before": 0.5691579277276502,
+    "after": 0.6022407100540627,
+    "perfect": 0.7644553796774635
+  },
+  "counts": {
+    "better": 160,
+    "worse": 72,
+    "same": 268,
+    "no_labelled_candidate": 66
+  },
+  "ties": {
+    "hurt": [
+      "3802",
+      "1653"
+    ],
+    "lowest": []
+  },
+  "lists": {
+    "hurt": [
+      {
+        "query_id": "7230",
+        "question": "Market percentage growth per timeframe",
+        "ndcg_before": 1.0,
+        "ndcg_after": 0.5,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "491647",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 3,
+            "dense": 0.373716593,
+            "dense_z": 2.0338679402528377,
+            "reranker": -0.09375,
+            "reranker_z": 0.4014742070513116,
+            "final": 1.0544317003319221
+          },
+          {
+            "doc_id": "556235",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.368979722,
+            "dense_z": 1.7762855230708143,
+            "reranker": 4.34375,
+            "reranker_z": 2.5857400078668764,
+            "final": 2.2619582139484518
+          },
+          {
+            "doc_id": "528576",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 4,
+            "dense": 0.363553256,
+            "dense_z": 1.4812041858260216,
+            "reranker": 0.46875,
+            "reranker_z": 0.6783529705349748,
+            "final": 0.9994934566513936
+          },
+          {
+            "doc_id": "209067",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 2,
+            "dense": 0.361624628,
+            "dense_z": 1.376328908013953,
+            "reranker": 1.9921875,
+            "reranker_z": 1.4282329549698958,
+            "final": 1.4074713361875186
+          },
+          {
+            "doc_id": "377659",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 11,
+            "dense": 0.348419487,
+            "dense_z": 0.6582573924482019,
+            "reranker": -2.5703125,
+            "reranker_z": -0.8175614599531499,
+            "final": -0.22723391899260909
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "556235",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.368979722,
+            "dense_z": 1.7762855230708143,
+            "reranker": 4.34375,
+            "reranker_z": 2.5857400078668764,
+            "final": 2.2619582139484518
+          },
+          {
+            "doc_id": "209067",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 2,
+            "dense": 0.361624628,
+            "dense_z": 1.376328908013953,
+            "reranker": 1.9921875,
+            "reranker_z": 1.4282329549698958,
+            "final": 1.4074713361875186
+          },
+          {
+            "doc_id": "491647",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 3,
+            "dense": 0.373716593,
+            "dense_z": 2.0338679402528377,
+            "reranker": -0.09375,
+            "reranker_z": 0.4014742070513116,
+            "final": 1.0544317003319221
+          },
+          {
+            "doc_id": "528576",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 4,
+            "dense": 0.363553256,
+            "dense_z": 1.4812041858260216,
+            "reranker": 0.46875,
+            "reranker_z": 0.6783529705349748,
+            "final": 0.9994934566513936
+          },
+          {
+            "doc_id": "284591",
+            "labelled": false,
+            "rank_before": 12,
+            "rank_after": 5,
+            "dense": 0.329244286,
+            "dense_z": -0.38445511197321636,
+            "reranker": 0.796875,
+            "reranker_z": 0.8398655825671116,
+            "final": 0.35013730475098037
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "491647",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 3,
+            "dense": 0.373716593,
+            "dense_z": 2.0338679402528377,
+            "reranker": -0.09375,
+            "reranker_z": 0.4014742070513116,
+            "final": 1.0544317003319221
+          }
+        ]
+      },
+      {
+        "query_id": "1977",
+        "question": "Square reported my credit card transactions as personal income?",
+        "ndcg_before": 1.0,
+        "ndcg_after": 0.6309297535714575,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "212661",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.537772834,
+            "dense_z": 2.49708875688346,
+            "reranker": 5.015625,
+            "reranker_z": 1.0584296882488033,
+            "final": 1.633893315702666
+          },
+          {
+            "doc_id": "543942",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.508386433,
+            "dense_z": 1.8963546991556612,
+            "reranker": 6.9453125,
+            "reranker_z": 1.8467068870953416,
+            "final": 1.8665660119194694
+          },
+          {
+            "doc_id": "74774",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 3,
+            "dense": 0.479579359,
+            "dense_z": 1.3074635840005606,
+            "reranker": 6.359375,
+            "reranker_z": 1.6073514623443683,
+            "final": 1.487396311006845
+          },
+          {
+            "doc_id": "347637",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 6,
+            "dense": 0.459129751,
+            "dense_z": 0.8894206942712993,
+            "reranker": 3.3828125,
+            "reranker_z": 0.3914259046094247,
+            "final": 0.5906238204741746
+          },
+          {
+            "doc_id": "346444",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 4,
+            "dense": 0.452815861,
+            "dense_z": 0.7603484489239714,
+            "reranker": 4.640625,
+            "reranker_z": 0.9052422164081805,
+            "final": 0.8472847094144969
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "543942",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.508386433,
+            "dense_z": 1.8963546991556612,
+            "reranker": 6.9453125,
+            "reranker_z": 1.8467068870953416,
+            "final": 1.8665660119194694
+          },
+          {
+            "doc_id": "212661",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.537772834,
+            "dense_z": 2.49708875688346,
+            "reranker": 5.015625,
+            "reranker_z": 1.0584296882488033,
+            "final": 1.633893315702666
+          },
+          {
+            "doc_id": "74774",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 3,
+            "dense": 0.479579359,
+            "dense_z": 1.3074635840005606,
+            "reranker": 6.359375,
+            "reranker_z": 1.6073514623443683,
+            "final": 1.487396311006845
+          },
+          {
+            "doc_id": "346444",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 4,
+            "dense": 0.452815861,
+            "dense_z": 0.7603484489239714,
+            "reranker": 4.640625,
+            "reranker_z": 0.9052422164081805,
+            "final": 0.8472847094144969
+          },
+          {
+            "doc_id": "172518",
+            "labelled": false,
+            "rank_before": 6,
+            "rank_after": 5,
+            "dense": 0.446648031,
+            "dense_z": 0.634262047827245,
+            "reranker": 4.2265625,
+            "reranker_z": 0.7360977162508261,
+            "final": 0.6953634488813937
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "212661",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.537772834,
+            "dense_z": 2.49708875688346,
+            "reranker": 5.015625,
+            "reranker_z": 1.0584296882488033,
+            "final": 1.633893315702666
+          }
+        ]
+      },
+      {
+        "query_id": "5055",
+        "question": "Does re-financing an FHA-insured mortgage incur the UFMIP again?",
+        "ndcg_before": 1.0,
+        "ndcg_after": 0.6309297535714575,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "465905",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.452643305,
+            "dense_z": 1.9591430197787802,
+            "reranker": 2.15625,
+            "reranker_z": 1.302388385507349,
+            "final": 1.5650902392159216
+          },
+          {
+            "doc_id": "383849",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 3,
+            "dense": 0.451592684,
+            "dense_z": 1.9301088854603898,
+            "reranker": 0.609375,
+            "reranker_z": 0.9190625089151975,
+            "final": 1.3234810595332744
+          },
+          {
+            "doc_id": "354434",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 1,
+            "dense": 0.441996545,
+            "dense_z": 1.6649175475145928,
+            "reranker": 4.375,
+            "reranker_z": 1.852209339811243,
+            "final": 1.7772926228925827
+          },
+          {
+            "doc_id": "427283",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 5,
+            "dense": 0.44034484,
+            "dense_z": 1.619272329282368,
+            "reranker": -2.4609375,
+            "reranker_z": 0.15821872355804842,
+            "final": 0.7426401658477764
+          },
+          {
+            "doc_id": "170511",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 9,
+            "dense": 0.391794711,
+            "dense_z": 0.27757921010693354,
+            "reranker": -3.65625,
+            "reranker_z": -0.1379876356267959,
+            "final": 0.02823910266669588
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "354434",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 1,
+            "dense": 0.441996545,
+            "dense_z": 1.6649175475145928,
+            "reranker": 4.375,
+            "reranker_z": 1.852209339811243,
+            "final": 1.7772926228925827
+          },
+          {
+            "doc_id": "465905",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.452643305,
+            "dense_z": 1.9591430197787802,
+            "reranker": 2.15625,
+            "reranker_z": 1.302388385507349,
+            "final": 1.5650902392159216
+          },
+          {
+            "doc_id": "383849",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 3,
+            "dense": 0.451592684,
+            "dense_z": 1.9301088854603898,
+            "reranker": 0.609375,
+            "reranker_z": 0.9190625089151975,
+            "final": 1.3234810595332744
+          },
+          {
+            "doc_id": "331255",
+            "labelled": false,
+            "rank_before": 8,
+            "rank_after": 4,
+            "dense": 0.38595286,
+            "dense_z": 0.11613841784975655,
+            "reranker": 1.7265625,
+            "reranker_z": 1.1959089753428624,
+            "final": 0.76400075234562
+          },
+          {
+            "doc_id": "427283",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 5,
+            "dense": 0.44034484,
+            "dense_z": 1.619272329282368,
+            "reranker": -2.4609375,
+            "reranker_z": 0.15821872355804842,
+            "final": 0.7426401658477764
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "465905",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.452643305,
+            "dense_z": 1.9591430197787802,
+            "reranker": 2.15625,
+            "reranker_z": 1.302388385507349,
+            "final": 1.5650902392159216
+          }
+        ]
+      },
+      {
+        "query_id": "5625",
+        "question": "Calculate how much interest I will pay given a creditcard balance and a monthly payment?",
+        "ndcg_before": 1.0,
+        "ndcg_after": 0.6309297535714575,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "217991",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.553358138,
+            "dense_z": 2.7851124510199434,
+            "reranker": 4.53125,
+            "reranker_z": 0.8724179858737111,
+            "final": 1.6374957719322043
+          },
+          {
+            "doc_id": "263949",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 3,
+            "dense": 0.530937254,
+            "dense_z": 2.0809369690619444,
+            "reranker": 5.0859375,
+            "reranker_z": 1.1610558097182289,
+            "final": 1.529008273455715
+          },
+          {
+            "doc_id": "117602",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 1,
+            "dense": 0.503149271,
+            "dense_z": 1.208196343774121,
+            "reranker": 7.25,
+            "reranker_z": 2.2871498548581073,
+            "final": 1.8555684504245127
+          },
+          {
+            "doc_id": "54189",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 4,
+            "dense": 0.500930011,
+            "dense_z": 1.1384957699657878,
+            "reranker": 4.65625,
+            "reranker_z": 0.9374631292752926,
+            "final": 1.0178761855514906
+          },
+          {
+            "doc_id": "200875",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 5,
+            "dense": 0.482445806,
+            "dense_z": 0.5579600531543771,
+            "reranker": 3.609375,
+            "reranker_z": 0.392710053287048,
+            "final": 0.4588100532339796
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "117602",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 1,
+            "dense": 0.503149271,
+            "dense_z": 1.208196343774121,
+            "reranker": 7.25,
+            "reranker_z": 2.2871498548581073,
+            "final": 1.8555684504245127
+          },
+          {
+            "doc_id": "217991",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.553358138,
+            "dense_z": 2.7851124510199434,
+            "reranker": 4.53125,
+            "reranker_z": 0.8724179858737111,
+            "final": 1.6374957719322043
+          },
+          {
+            "doc_id": "263949",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 3,
+            "dense": 0.530937254,
+            "dense_z": 2.0809369690619444,
+            "reranker": 5.0859375,
+            "reranker_z": 1.1610558097182289,
+            "final": 1.529008273455715
+          },
+          {
+            "doc_id": "54189",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 4,
+            "dense": 0.500930011,
+            "dense_z": 1.1384957699657878,
+            "reranker": 4.65625,
+            "reranker_z": 0.9374631292752926,
+            "final": 1.0178761855514906
+          },
+          {
+            "doc_id": "200875",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 5,
+            "dense": 0.482445806,
+            "dense_z": 0.5579600531543771,
+            "reranker": 3.609375,
+            "reranker_z": 0.392710053287048,
+            "final": 0.4588100532339796
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "217991",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.553358138,
+            "dense_z": 2.7851124510199434,
+            "reranker": 4.53125,
+            "reranker_z": 0.8724179858737111,
+            "final": 1.6374957719322043
+          }
+        ]
+      },
+      {
+        "query_id": "7066",
+        "question": "SBI term deposit versus SBI bonds",
+        "ndcg_before": 1.0,
+        "ndcg_after": 0.6309297535714575,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "304153",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.463925838,
+            "dense_z": 2.694648412121288,
+            "reranker": 2.203125,
+            "reranker_z": 0.8588342394663333,
+            "final": 1.5931599085283152
+          },
+          {
+            "doc_id": "131635",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.44745031,
+            "dense_z": 2.2197336232129024,
+            "reranker": 4.84375,
+            "reranker_z": 1.5807590664735969,
+            "final": 1.8363488891693192
+          },
+          {
+            "doc_id": "346009",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 3,
+            "dense": 0.414617777,
+            "dense_z": 1.2733205262230731,
+            "reranker": 3.8671875,
+            "reranker_z": 1.3137750328170643,
+            "final": 1.297593230179468
+          },
+          {
+            "doc_id": "470177",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 10,
+            "dense": 0.386400014,
+            "dense_z": 0.4599303296471642,
+            "reranker": -2.2265625,
+            "reranker_z": -0.3522053371996975,
+            "final": -0.02735107046095281
+          },
+          {
+            "doc_id": "260984",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 4,
+            "dense": 0.386054069,
+            "dense_z": 0.44995830346087634,
+            "reranker": 2.3203125,
+            "reranker_z": 0.8908723235051171,
+            "final": 0.7145067154874208
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "131635",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.44745031,
+            "dense_z": 2.2197336232129024,
+            "reranker": 4.84375,
+            "reranker_z": 1.5807590664735969,
+            "final": 1.8363488891693192
+          },
+          {
+            "doc_id": "304153",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.463925838,
+            "dense_z": 2.694648412121288,
+            "reranker": 2.203125,
+            "reranker_z": 0.8588342394663333,
+            "final": 1.5931599085283152
+          },
+          {
+            "doc_id": "346009",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 3,
+            "dense": 0.414617777,
+            "dense_z": 1.2733205262230731,
+            "reranker": 3.8671875,
+            "reranker_z": 1.3137750328170643,
+            "final": 1.297593230179468
+          },
+          {
+            "doc_id": "260984",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 4,
+            "dense": 0.386054069,
+            "dense_z": 0.44995830346087634,
+            "reranker": 2.3203125,
+            "reranker_z": 0.8908723235051171,
+            "final": 0.7145067154874208
+          },
+          {
+            "doc_id": "288663",
+            "labelled": false,
+            "rank_before": 7,
+            "rank_after": 5,
+            "dense": 0.378070921,
+            "dense_z": 0.21984033411601472,
+            "reranker": 2.2578125,
+            "reranker_z": 0.8737853453510991,
+            "final": 0.6122073408570654
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "304153",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.463925838,
+            "dense_z": 2.694648412121288,
+            "reranker": 2.203125,
+            "reranker_z": 0.8588342394663333,
+            "final": 1.5931599085283152
+          }
+        ]
+      },
+      {
+        "query_id": "7664",
+        "question": "Relative merits of Petrobras as an investment",
+        "ndcg_before": 1.0,
+        "ndcg_after": 0.6309297535714575,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "83609",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.356220663,
+            "dense_z": 2.38553107252168,
+            "reranker": -3.1640625,
+            "reranker_z": 1.4062185325399157,
+            "final": 1.7979435485326216
+          },
+          {
+            "doc_id": "113619",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.35523212,
+            "dense_z": 2.3301140601806036,
+            "reranker": -1.8359375,
+            "reranker_z": 1.8514315887495918,
+            "final": 2.0429045773219965
+          },
+          {
+            "doc_id": "472067",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 5,
+            "dense": 0.338518023,
+            "dense_z": 1.3931337571296063,
+            "reranker": -8.90625,
+            "reranker_z": -0.5186732104842727,
+            "final": 0.24604957656127885
+          },
+          {
+            "doc_id": "508753",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 8,
+            "dense": 0.320596397,
+            "dense_z": 0.38846024346945063,
+            "reranker": -8.03125,
+            "reranker_z": -0.2253563734520154,
+            "final": 0.020170273316571008
+          },
+          {
+            "doc_id": "366626",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 4,
+            "dense": 0.319607198,
+            "dense_z": 0.33300645623836417,
+            "reranker": -5.4296875,
+            "reranker_z": 0.6467374366528209,
+            "final": 0.5212450444870382
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "113619",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.35523212,
+            "dense_z": 2.3301140601806036,
+            "reranker": -1.8359375,
+            "reranker_z": 1.8514315887495918,
+            "final": 2.0429045773219965
+          },
+          {
+            "doc_id": "83609",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.356220663,
+            "dense_z": 2.38553107252168,
+            "reranker": -3.1640625,
+            "reranker_z": 1.4062185325399157,
+            "final": 1.7979435485326216
+          },
+          {
+            "doc_id": "581642",
+            "labelled": false,
+            "rank_before": 18,
+            "rank_after": 3,
+            "dense": 0.296655446,
+            "dense_z": -0.9536523171617988,
+            "reranker": -1.171875,
+            "reranker_z": 2.07403811685443,
+            "final": 0.8629619432479383
+          },
+          {
+            "doc_id": "366626",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 4,
+            "dense": 0.319607198,
+            "dense_z": 0.33300645623836417,
+            "reranker": -5.4296875,
+            "reranker_z": 0.6467374366528209,
+            "final": 0.5212450444870382
+          },
+          {
+            "doc_id": "472067",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 5,
+            "dense": 0.338518023,
+            "dense_z": 1.3931337571296063,
+            "reranker": -8.90625,
+            "reranker_z": -0.5186732104842727,
+            "final": 0.24604957656127885
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "83609",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.356220663,
+            "dense_z": 2.38553107252168,
+            "reranker": -3.1640625,
+            "reranker_z": 1.4062185325399157,
+            "final": 1.7979435485326216
+          }
+        ]
+      },
+      {
+        "query_id": "8159",
+        "question": "When after a companys IPO date can I purchase shares?",
+        "ndcg_before": 1.0,
+        "ndcg_after": 0.6309297535714575,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "591436",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.532368541,
+            "dense_z": 2.73958146236894,
+            "reranker": 4.375,
+            "reranker_z": 1.4220445764891785,
+            "final": 1.949059330841083
+          },
+          {
+            "doc_id": "44461",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.500429392,
+            "dense_z": 1.9072642842043075,
+            "reranker": 6.1015625,
+            "reranker_z": 2.1660593762148137,
+            "final": 2.062541339410611
+          },
+          {
+            "doc_id": "200894",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 3,
+            "dense": 0.492075056,
+            "dense_z": 1.6895547464530283,
+            "reranker": 3.75,
+            "reranker_z": 1.1527179521541067,
+            "final": 1.3674526698736753
+          },
+          {
+            "doc_id": "553896",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 5,
+            "dense": 0.453063786,
+            "dense_z": 0.6729418691650759,
+            "reranker": 2.1328125,
+            "reranker_z": 0.45583531168710884,
+            "final": 0.5426779346782957
+          },
+          {
+            "doc_id": "529402",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 4,
+            "dense": 0.442950755,
+            "dense_z": 0.409401678266079,
+            "reranker": 2.6015625,
+            "reranker_z": 0.6578302799384126,
+            "final": 0.5584588392694791
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "44461",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.500429392,
+            "dense_z": 1.9072642842043075,
+            "reranker": 6.1015625,
+            "reranker_z": 2.1660593762148137,
+            "final": 2.062541339410611
+          },
+          {
+            "doc_id": "591436",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.532368541,
+            "dense_z": 2.73958146236894,
+            "reranker": 4.375,
+            "reranker_z": 1.4220445764891785,
+            "final": 1.949059330841083
+          },
+          {
+            "doc_id": "200894",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 3,
+            "dense": 0.492075056,
+            "dense_z": 1.6895547464530283,
+            "reranker": 3.75,
+            "reranker_z": 1.1527179521541067,
+            "final": 1.3674526698736753
+          },
+          {
+            "doc_id": "529402",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 4,
+            "dense": 0.442950755,
+            "dense_z": 0.409401678266079,
+            "reranker": 2.6015625,
+            "reranker_z": 0.6578302799384126,
+            "final": 0.5584588392694791
+          },
+          {
+            "doc_id": "553896",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 5,
+            "dense": 0.453063786,
+            "dense_z": 0.6729418691650759,
+            "reranker": 2.1328125,
+            "reranker_z": 0.45583531168710884,
+            "final": 0.5426779346782957
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "591436",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.532368541,
+            "dense_z": 2.73958146236894,
+            "reranker": 4.375,
+            "reranker_z": 1.4220445764891785,
+            "final": 1.949059330841083
+          }
+        ]
+      },
+      {
+        "query_id": "8289",
+        "question": "Is there a website with options chain charts?",
+        "ndcg_before": 1.0,
+        "ndcg_after": 0.6309297535714575,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "511861",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.5181427,
+            "dense_z": 2.820648175158604,
+            "reranker": 4.1796875,
+            "reranker_z": 1.3323956326011492,
+            "final": 1.927696649624131
+          },
+          {
+            "doc_id": "107801",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.506415069,
+            "dense_z": 2.5122498754697222,
+            "reranker": 5.1015625,
+            "reranker_z": 1.626517201485137,
+            "final": 1.9808102710789712
+          },
+          {
+            "doc_id": "423177",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 3,
+            "dense": 0.432785511,
+            "dense_z": 0.5760335591442878,
+            "reranker": 3.2734375,
+            "reranker_z": 1.0432591750541784,
+            "final": 0.8563689286902222
+          },
+          {
+            "doc_id": "306104",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 10,
+            "dense": 0.430941075,
+            "dense_z": 0.5275309309250876,
+            "reranker": -1.640625,
+            "reranker_z": -0.5245583404375865,
+            "final": -0.10372263189251685
+          },
+          {
+            "doc_id": "425561",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 5,
+            "dense": 0.42678839,
+            "dense_z": 0.4183289110846335,
+            "reranker": 2.3828125,
+            "reranker_z": 0.7591078288442242,
+            "final": 0.6227962617403879
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "107801",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.506415069,
+            "dense_z": 2.5122498754697222,
+            "reranker": 5.1015625,
+            "reranker_z": 1.626517201485137,
+            "final": 1.9808102710789712
+          },
+          {
+            "doc_id": "511861",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.5181427,
+            "dense_z": 2.820648175158604,
+            "reranker": 4.1796875,
+            "reranker_z": 1.3323956326011492,
+            "final": 1.927696649624131
+          },
+          {
+            "doc_id": "423177",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 3,
+            "dense": 0.432785511,
+            "dense_z": 0.5760335591442878,
+            "reranker": 3.2734375,
+            "reranker_z": 1.0432591750541784,
+            "final": 0.8563689286902222
+          },
+          {
+            "doc_id": "60284",
+            "labelled": false,
+            "rank_before": 8,
+            "rank_after": 4,
+            "dense": 0.411081254,
+            "dense_z": 0.005282658573615506,
+            "reranker": 3.9140625,
+            "reranker_z": 1.2476487398718648,
+            "final": 0.750702307352565
+          },
+          {
+            "doc_id": "425561",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 5,
+            "dense": 0.42678839,
+            "dense_z": 0.4183289110846335,
+            "reranker": 2.3828125,
+            "reranker_z": 0.7591078288442242,
+            "final": 0.6227962617403879
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "511861",
+            "labelled": true,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.5181427,
+            "dense_z": 2.820648175158604,
+            "reranker": 4.1796875,
+            "reranker_z": 1.3323956326011492,
+            "final": 1.927696649624131
+          }
+        ]
+      },
+      {
+        "query_id": "868",
+        "question": "Employer no longer withholds, how do I self administer 401k",
+        "ndcg_before": 0.6309297535714575,
+        "ndcg_after": 0.2890648263178879,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "267609",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 1,
+            "dense": 0.468505144,
+            "dense_z": 2.5080832735810024,
+            "reranker": 3.78125,
+            "reranker_z": 0.8518872578678072,
+            "final": 1.5143656641530854
+          },
+          {
+            "doc_id": "408724",
+            "labelled": true,
+            "rank_before": 2,
+            "rank_after": 10,
+            "dense": 0.446740717,
+            "dense_z": 1.3970435619460404,
+            "reranker": 1.65625,
+            "reranker_z": -0.678078632789463,
+            "final": 0.15197024510473844
+          },
+          {
+            "doc_id": "492659",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 3,
+            "dense": 0.44505012,
+            "dense_z": 1.3107412483877303,
+            "reranker": 3.7734375,
+            "reranker_z": 0.8462623832698025,
+            "final": 1.0320539293169735
+          },
+          {
+            "doc_id": "593356",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 8,
+            "dense": 0.440718889,
+            "dense_z": 1.0896387290673546,
+            "reranker": 2.5703125,
+            "reranker_z": -0.01996830482291664,
+            "final": 0.4238745087331919
+          },
+          {
+            "doc_id": "168890",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 5,
+            "dense": 0.4381226,
+            "dense_z": 0.9571022656961361,
+            "reranker": 3.1796875,
+            "reranker_z": 0.4187719138214476,
+            "final": 0.634104054571323
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "267609",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 1,
+            "dense": 0.468505144,
+            "dense_z": 2.5080832735810024,
+            "reranker": 3.78125,
+            "reranker_z": 0.8518872578678072,
+            "final": 1.5143656641530854
+          },
+          {
+            "doc_id": "139363",
+            "labelled": false,
+            "rank_before": 8,
+            "rank_after": 2,
+            "dense": 0.422315896,
+            "dense_z": 0.1501949276780405,
+            "reranker": 4.921875,
+            "reranker_z": 1.6731189491764888,
+            "final": 1.0639493405771094
+          },
+          {
+            "doc_id": "492659",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 3,
+            "dense": 0.44505012,
+            "dense_z": 1.3107412483877303,
+            "reranker": 3.7734375,
+            "reranker_z": 0.8462623832698025,
+            "final": 1.0320539293169735
+          },
+          {
+            "doc_id": "532839",
+            "labelled": false,
+            "rank_before": 9,
+            "rank_after": 4,
+            "dense": 0.419798464,
+            "dense_z": 0.021683989928993598,
+            "reranker": 4.1953125,
+            "reranker_z": 1.1500056115620547,
+            "final": 0.6986769629088303
+          },
+          {
+            "doc_id": "168890",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 5,
+            "dense": 0.4381226,
+            "dense_z": 0.9571022656961361,
+            "reranker": 3.1796875,
+            "reranker_z": 0.4187719138214476,
+            "final": 0.634104054571323
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "408724",
+            "labelled": true,
+            "rank_before": 2,
+            "rank_after": 10,
+            "dense": 0.446740717,
+            "dense_z": 1.3970435619460404,
+            "reranker": 1.65625,
+            "reranker_z": -0.678078632789463,
+            "final": 0.15197024510473844
+          }
+        ]
+      },
+      {
+        "query_id": "3312",
+        "question": "Why can't I withdraw the $57 in my account?",
+        "ndcg_before": 0.3065735963827292,
+        "ndcg_after": 0.0,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "33376",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.379570752,
+            "dense_z": 2.449879467397795,
+            "reranker": 1.203125,
+            "reranker_z": 0.6775260211113981,
+            "final": 1.3864673996259569
+          },
+          {
+            "doc_id": "158511",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.369928122,
+            "dense_z": 2.0394111417028706,
+            "reranker": 5.125,
+            "reranker_z": 2.341508714839,
+            "final": 2.2206696855845482
+          },
+          {
+            "doc_id": "91804",
+            "labelled": true,
+            "rank_before": 3,
+            "rank_after": 15,
+            "dense": 0.356231749,
+            "dense_z": 1.4563827258657818,
+            "reranker": -4.4765625,
+            "reranker_z": -1.7322656488885355,
+            "final": -0.45680629898680847
+          },
+          {
+            "doc_id": "75735",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 3,
+            "dense": 0.349859774,
+            "dense_z": 1.1851399311489974,
+            "reranker": 0.8828125,
+            "reranker_z": 0.5416230521017732,
+            "final": 0.7990298037206629
+          },
+          {
+            "doc_id": "572951",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 9,
+            "dense": 0.329112738,
+            "dense_z": 0.30197826985406795,
+            "reranker": -1.3515625,
+            "reranker_z": -0.40638302440439045,
+            "final": -0.12303850670100708
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "158511",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.369928122,
+            "dense_z": 2.0394111417028706,
+            "reranker": 5.125,
+            "reranker_z": 2.341508714839,
+            "final": 2.2206696855845482
+          },
+          {
+            "doc_id": "33376",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.379570752,
+            "dense_z": 2.449879467397795,
+            "reranker": 1.203125,
+            "reranker_z": 0.6775260211113981,
+            "final": 1.3864673996259569
+          },
+          {
+            "doc_id": "75735",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 3,
+            "dense": 0.349859774,
+            "dense_z": 1.1851399311489974,
+            "reranker": 0.8828125,
+            "reranker_z": 0.5416230521017732,
+            "final": 0.7990298037206629
+          },
+          {
+            "doc_id": "374020",
+            "labelled": false,
+            "rank_before": 9,
+            "rank_after": 4,
+            "dense": 0.319532841,
+            "dense_z": -0.10581963195486112,
+            "reranker": 2.8046875,
+            "reranker_z": 1.3570408661595224,
+            "final": 0.771896666913769
+          },
+          {
+            "doc_id": "278666",
+            "labelled": false,
+            "rank_before": 6,
+            "rank_after": 5,
+            "dense": 0.325939417,
+            "dense_z": 0.1668960611866663,
+            "reranker": 1.984375,
+            "reranker_z": 1.0089966772324344,
+            "final": 0.6721564308141271
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "91804",
+            "labelled": true,
+            "rank_before": 3,
+            "rank_after": 15,
+            "dense": 0.356231749,
+            "dense_z": 1.4563827258657818,
+            "reranker": -4.4765625,
+            "reranker_z": -1.7322656488885355,
+            "final": -0.45680629898680847
+          },
+          {
+            "doc_id": "209718",
+            "labelled": true,
+            "rank_before": 19,
+            "rank_after": 16,
+            "dense": 0.299238414,
+            "dense_z": -0.9697145933531389,
+            "reranker": -1.046875,
+            "reranker_z": -0.27710946851718626,
+            "final": -0.5541515184515673
+          }
+        ]
+      }
+    ],
+    "lowest": [
+      {
+        "query_id": "745",
+        "question": "Can I pay estimated taxes based on last year's taxes if I anticipate more income this year?",
+        "ndcg_before": 0.0,
+        "ndcg_after": 0.0,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "127974",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 1,
+            "dense": 0.564111173,
+            "dense_z": 2.9585097424817937,
+            "reranker": 8.828125,
+            "reranker_z": 2.4757047014285507,
+            "final": 2.6688267178498477
+          },
+          {
+            "doc_id": "418871",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 2,
+            "dense": 0.52042371,
+            "dense_z": 1.616294941795749,
+            "reranker": 7.6953125,
+            "reranker_z": 1.7894550709427166,
+            "final": 1.7201910192839298
+          },
+          {
+            "doc_id": "82284",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 7,
+            "dense": 0.499789059,
+            "dense_z": 0.9823342565714533,
+            "reranker": 4.1796875,
+            "reranker_z": -0.3402851615995273,
+            "final": 0.18876260566886496
+          },
+          {
+            "doc_id": "85672",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 4,
+            "dense": 0.493931204,
+            "dense_z": 0.8023627237481192,
+            "reranker": 6.359375,
+            "reranker_z": 0.980153782576664,
+            "final": 0.9090373590452461
+          },
+          {
+            "doc_id": "488954",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 3,
+            "dense": 0.491651237,
+            "dense_z": 0.7323150431932711,
+            "reranker": 6.5390625,
+            "reranker_z": 1.0890071722399342,
+            "final": 0.946330320621269
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "127974",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 1,
+            "dense": 0.564111173,
+            "dense_z": 2.9585097424817937,
+            "reranker": 8.828125,
+            "reranker_z": 2.4757047014285507,
+            "final": 2.6688267178498477
+          },
+          {
+            "doc_id": "418871",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 2,
+            "dense": 0.52042371,
+            "dense_z": 1.616294941795749,
+            "reranker": 7.6953125,
+            "reranker_z": 1.7894550709427166,
+            "final": 1.7201910192839298
+          },
+          {
+            "doc_id": "488954",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 3,
+            "dense": 0.491651237,
+            "dense_z": 0.7323150431932711,
+            "reranker": 6.5390625,
+            "reranker_z": 1.0890071722399342,
+            "final": 0.946330320621269
+          },
+          {
+            "doc_id": "85672",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 4,
+            "dense": 0.493931204,
+            "dense_z": 0.8023627237481192,
+            "reranker": 6.359375,
+            "reranker_z": 0.980153782576664,
+            "final": 0.9090373590452461
+          },
+          {
+            "doc_id": "499502",
+            "labelled": false,
+            "rank_before": 11,
+            "rank_after": 5,
+            "dense": 0.45821467,
+            "dense_z": -0.2949603358217696,
+            "reranker": 5.9609375,
+            "reranker_z": 0.7387832228885429,
+            "final": 0.3252857994044179
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "191965",
+            "labelled": true,
+            "rank_before": 19,
+            "rank_after": 16,
+            "dense": 0.436281562,
+            "dense_z": -0.9688136603475135,
+            "reranker": 4.2890625,
+            "reranker_z": -0.27402657658710194,
+            "final": -0.5519414100912665
+          }
+        ]
+      },
+      {
+        "query_id": "837",
+        "question": "Pay Yourself With Credit Card Make Money With Cash Back [duplicate]",
+        "ndcg_before": 0.0,
+        "ndcg_after": 0.0,
+        "ndcg_perfect": 0.6131471927654584,
+        "before": [
+          {
+            "doc_id": "345482",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 1,
+            "dense": 0.465032965,
+            "dense_z": 2.9210560552715203,
+            "reranker": 2.90625,
+            "reranker_z": 0.803437648333767,
+            "final": 1.6504850111088682
+          },
+          {
+            "doc_id": "281732",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 2,
+            "dense": 0.438408732,
+            "dense_z": 1.7467808584543218,
+            "reranker": 3.9296875,
+            "reranker_z": 1.2146520727593324,
+            "final": 1.4275035870373283
+          },
+          {
+            "doc_id": "410728",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 3,
+            "dense": 0.430216551,
+            "dense_z": 1.3854605922090129,
+            "reranker": 4.375,
+            "reranker_z": 1.3935774330055708,
+            "final": 1.3903306966869478
+          },
+          {
+            "doc_id": "441342",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 4,
+            "dense": 0.413825303,
+            "dense_z": 0.6625163492225746,
+            "reranker": 3.875,
+            "reranker_z": 1.192678782904531,
+            "final": 0.9806138094317485
+          },
+          {
+            "doc_id": "365873",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 10,
+            "dense": 0.411607265,
+            "dense_z": 0.5646886668627485,
+            "reranker": -0.8203125,
+            "reranker_z": -0.6938851032005439,
+            "final": -0.1904555951752269
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "345482",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 1,
+            "dense": 0.465032965,
+            "dense_z": 2.9210560552715203,
+            "reranker": 2.90625,
+            "reranker_z": 0.803437648333767,
+            "final": 1.6504850111088682
+          },
+          {
+            "doc_id": "281732",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 2,
+            "dense": 0.438408732,
+            "dense_z": 1.7467808584543218,
+            "reranker": 3.9296875,
+            "reranker_z": 1.2146520727593324,
+            "final": 1.4275035870373283
+          },
+          {
+            "doc_id": "410728",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 3,
+            "dense": 0.430216551,
+            "dense_z": 1.3854605922090129,
+            "reranker": 4.375,
+            "reranker_z": 1.3935774330055708,
+            "final": 1.3903306966869478
+          },
+          {
+            "doc_id": "441342",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 4,
+            "dense": 0.413825303,
+            "dense_z": 0.6625163492225746,
+            "reranker": 3.875,
+            "reranker_z": 1.192678782904531,
+            "final": 0.9806138094317485
+          },
+          {
+            "doc_id": "304006",
+            "labelled": false,
+            "rank_before": 7,
+            "rank_after": 5,
+            "dense": 0.404512703,
+            "dense_z": 0.25177943905957206,
+            "reranker": 4.2890625,
+            "reranker_z": 1.3590479775194546,
+            "final": 0.9161405621355015
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "306874",
+            "labelled": true,
+            "rank_before": 12,
+            "rank_after": 12,
+            "dense": 0.385606647,
+            "dense_z": -0.5820816765052189,
+            "reranker": 0.71875,
+            "reranker_z": -0.07549394585828129,
+            "final": -0.27812903811705636
+          },
+          {
+            "doc_id": "307701",
+            "labelled": true,
+            "rank_before": null,
+            "rank_after": null,
+            "dense": null,
+            "dense_z": null,
+            "reranker": null,
+            "reranker_z": null,
+            "final": null
+          }
+        ]
+      },
+      {
+        "query_id": "2782",
+        "question": "Using a Roth IRA instead of a college savings account",
+        "ndcg_before": 0.0,
+        "ndcg_after": 0.0,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "576528",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 5,
+            "dense": 0.481474102,
+            "dense_z": 1.722721636200562,
+            "reranker": -0.890625,
+            "reranker_z": -0.3253677069415907,
+            "final": 0.49386803031527043
+          },
+          {
+            "doc_id": "25814",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 3,
+            "dense": 0.479411155,
+            "dense_z": 1.5907372445079853,
+            "reranker": 0.84375,
+            "reranker_z": 0.42392307045501854,
+            "final": 0.8906487400762053
+          },
+          {
+            "doc_id": "416240",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 1,
+            "dense": 0.476943851,
+            "dense_z": 1.4328826716272203,
+            "reranker": 4.6484375,
+            "reranker_z": 2.0676375235728055,
+            "final": 1.8137355827945714
+          },
+          {
+            "doc_id": "32671",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 15,
+            "dense": 0.471745282,
+            "dense_z": 1.10028567949079,
+            "reranker": -3.203125,
+            "reranker_z": -1.3244220768037362,
+            "final": -0.35453897428592573
+          },
+          {
+            "doc_id": "71232",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 11,
+            "dense": 0.468742132,
+            "dense_z": 0.9081484476997862,
+            "reranker": -2.5,
+            "reranker_z": -1.0206555454267325,
+            "final": -0.24913394817612494
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "416240",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 1,
+            "dense": 0.476943851,
+            "dense_z": 1.4328826716272203,
+            "reranker": 4.6484375,
+            "reranker_z": 2.0676375235728055,
+            "final": 1.8137355827945714
+          },
+          {
+            "doc_id": "8542",
+            "labelled": false,
+            "rank_before": 6,
+            "rank_after": 2,
+            "dense": 0.467483699,
+            "dense_z": 0.8276357084045636,
+            "reranker": 5.0,
+            "reranker_z": 2.2195207892613076,
+            "final": 1.66276675691861
+          },
+          {
+            "doc_id": "25814",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 3,
+            "dense": 0.479411155,
+            "dense_z": 1.5907372445079853,
+            "reranker": 0.84375,
+            "reranker_z": 0.42392307045501854,
+            "final": 0.8906487400762053
+          },
+          {
+            "doc_id": "149367",
+            "labelled": false,
+            "rank_before": 8,
+            "rank_after": 4,
+            "dense": 0.464420766,
+            "dense_z": 0.631673645976343,
+            "reranker": 1.8359375,
+            "reranker_z": 0.8525713980647904,
+            "final": 0.7642122972294114
+          },
+          {
+            "doc_id": "576528",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 5,
+            "dense": 0.481474102,
+            "dense_z": 1.722721636200562,
+            "reranker": -0.890625,
+            "reranker_z": -0.3253677069415907,
+            "final": 0.49386803031527043
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "230888",
+            "labelled": true,
+            "rank_before": 18,
+            "rank_after": 13,
+            "dense": 0.438886136,
+            "dense_z": -1.001995375886535,
+            "reranker": 0.125,
+            "reranker_z": 0.1134061717140814,
+            "final": -0.3327544473261652
+          },
+          {
+            "doc_id": "151544",
+            "labelled": true,
+            "rank_before": 19,
+            "rank_after": 16,
+            "dense": 0.437920541,
+            "dense_z": -1.0637727597438948,
+            "reranker": -0.078125,
+            "reranker_z": 0.025651395982946988,
+            "final": -0.4101182663077898
+          }
+        ]
+      },
+      {
+        "query_id": "4750",
+        "question": "Home (re)Finance and Providing Additional Information",
+        "ndcg_before": 0.0,
+        "ndcg_after": 0.0,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "440063",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 1,
+            "dense": 0.343806893,
+            "dense_z": 2.451826376750236,
+            "reranker": 0.765625,
+            "reranker_z": 2.314416895825905,
+            "final": 2.3693806881956374
+          },
+          {
+            "doc_id": "503444",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 2,
+            "dense": 0.342296928,
+            "dense_z": 2.360381612845881,
+            "reranker": -0.65625,
+            "reranker_z": 1.4295857330482247,
+            "final": 1.8019040849672872
+          },
+          {
+            "doc_id": "64887",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 5,
+            "dense": 0.329447091,
+            "dense_z": 1.5821845614742005,
+            "reranker": -2.84375,
+            "reranker_z": 0.06830702108256274,
+            "final": 0.6738580372392179
+          },
+          {
+            "doc_id": "227910",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 8,
+            "dense": 0.313440084,
+            "dense_z": 0.612786611236708,
+            "reranker": -2.9296875,
+            "reranker_z": 0.014828214541054588,
+            "final": 0.25401157321931594
+          },
+          {
+            "doc_id": "2860",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 6,
+            "dense": 0.308514506,
+            "dense_z": 0.31448942070415753,
+            "reranker": -1.9453125,
+            "reranker_z": 0.6274036349256025,
+            "final": 0.5022379492370245
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "440063",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 1,
+            "dense": 0.343806893,
+            "dense_z": 2.451826376750236,
+            "reranker": 0.765625,
+            "reranker_z": 2.314416895825905,
+            "final": 2.3693806881956374
+          },
+          {
+            "doc_id": "503444",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 2,
+            "dense": 0.342296928,
+            "dense_z": 2.360381612845881,
+            "reranker": -0.65625,
+            "reranker_z": 1.4295857330482247,
+            "final": 1.8019040849672872
+          },
+          {
+            "doc_id": "462367",
+            "labelled": false,
+            "rank_before": 10,
+            "rank_after": 3,
+            "dense": 0.294839352,
+            "dense_z": -0.513689529725617,
+            "reranker": -0.234375,
+            "reranker_z": 1.6921180560701738,
+            "final": 0.8097950217518576
+          },
+          {
+            "doc_id": "583631",
+            "labelled": false,
+            "rank_before": 8,
+            "rank_after": 4,
+            "dense": 0.304065913,
+            "dense_z": 0.04507884721962957,
+            "reranker": -1.1953125,
+            "reranker_z": 1.0941277647424008,
+            "final": 0.6745081977332923
+          },
+          {
+            "doc_id": "64887",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 5,
+            "dense": 0.329447091,
+            "dense_z": 1.5821845614742005,
+            "reranker": -2.84375,
+            "reranker_z": 0.06830702108256274,
+            "final": 0.6738580372392179
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "232279",
+            "labelled": true,
+            "rank_before": 11,
+            "rank_after": 17,
+            "dense": 0.293820858,
+            "dense_z": -0.57537039210852,
+            "reranker": -4.1640625,
+            "reranker_z": -0.7533219157824261,
+            "final": -0.6821413063128637
+          }
+        ]
+      },
+      {
+        "query_id": "5167",
+        "question": "What is an accounting term that factors growth as a function of time and discount rate?",
+        "ndcg_before": 0.0,
+        "ndcg_after": 0.0,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "453656",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 5,
+            "dense": 0.404850513,
+            "dense_z": 1.6023564862128228,
+            "reranker": -1.7265625,
+            "reranker_z": -0.12259736156701055,
+            "final": 0.5673841775449228
+          },
+          {
+            "doc_id": "112342",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.400764644,
+            "dense_z": 1.4083648845624517,
+            "reranker": 1.9140625,
+            "reranker_z": 1.206015905647569,
+            "final": 1.286955497213522
+          },
+          {
+            "doc_id": "87675",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 7,
+            "dense": 0.399790764,
+            "dense_z": 1.3621263632062215,
+            "reranker": -1.484375,
+            "reranker_z": -0.03421321718149132,
+            "final": 0.5243226149735939
+          },
+          {
+            "doc_id": "11184",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 2,
+            "dense": 0.39908132,
+            "dense_z": 1.3284429098597617,
+            "reranker": 1.375,
+            "reranker_z": 1.0092899068539938,
+            "final": 1.136951108056301
+          },
+          {
+            "doc_id": "134110",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 3,
+            "dense": 0.398852021,
+            "dense_z": 1.317556099669119,
+            "reranker": 0.546875,
+            "reranker_z": 0.7070731550841539,
+            "final": 0.9512663329181399
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "112342",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 1,
+            "dense": 0.400764644,
+            "dense_z": 1.4083648845624517,
+            "reranker": 1.9140625,
+            "reranker_z": 1.206015905647569,
+            "final": 1.286955497213522
+          },
+          {
+            "doc_id": "11184",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 2,
+            "dense": 0.39908132,
+            "dense_z": 1.3284429098597617,
+            "reranker": 1.375,
+            "reranker_z": 1.0092899068539938,
+            "final": 1.136951108056301
+          },
+          {
+            "doc_id": "134110",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 3,
+            "dense": 0.398852021,
+            "dense_z": 1.317556099669119,
+            "reranker": 0.546875,
+            "reranker_z": 0.7070731550841539,
+            "final": 0.9512663329181399
+          },
+          {
+            "doc_id": "37987",
+            "labelled": false,
+            "rank_before": 6,
+            "rank_after": 4,
+            "dense": 0.388737917,
+            "dense_z": 0.8373519535698636,
+            "reranker": 0.46875,
+            "reranker_z": 0.6785621407662444,
+            "final": 0.7420780658876922
+          },
+          {
+            "doc_id": "453656",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 5,
+            "dense": 0.404850513,
+            "dense_z": 1.6023564862128228,
+            "reranker": -1.7265625,
+            "reranker_z": -0.12259736156701055,
+            "final": 0.5673841775449228
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "130695",
+            "labelled": true,
+            "rank_before": 18,
+            "rank_after": 12,
+            "dense": 0.345345199,
+            "dense_z": -1.2228763270683187,
+            "reranker": 0.328125,
+            "reranker_z": 0.6272423149940075,
+            "final": -0.112805141830923
+          }
+        ]
+      },
+      {
+        "query_id": "6753",
+        "question": "Standardized loan options to purchase employee stock options",
+        "ndcg_before": 0.0,
+        "ndcg_after": 0.0,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "76556",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.448540688,
+            "dense_z": 2.4729540506136054,
+            "reranker": -0.640625,
+            "reranker_z": 0.4117122630050519,
+            "final": 1.2362089780484733
+          },
+          {
+            "doc_id": "530410",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 3,
+            "dense": 0.443280488,
+            "dense_z": 2.261469033393252,
+            "reranker": -0.65625,
+            "reranker_z": 0.40257325605710403,
+            "final": 1.1461315669915633
+          },
+          {
+            "doc_id": "408058",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 10,
+            "dense": 0.418158114,
+            "dense_z": 1.25143030900899,
+            "reranker": -2.625,
+            "reranker_z": -0.7489416193843287,
+            "final": 0.051207151972998854
+          },
+          {
+            "doc_id": "220147",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 5,
+            "dense": 0.413776726,
+            "dense_z": 1.0752777070871906,
+            "reranker": -0.984375,
+            "reranker_z": 0.21065411015019858,
+            "final": 0.5565035489249954
+          },
+          {
+            "doc_id": "248393",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 8,
+            "dense": 0.407104433,
+            "dense_z": 0.8070198461685508,
+            "reranker": -1.9375,
+            "reranker_z": -0.34682531367462205,
+            "final": 0.11471275026264713
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "12899",
+            "labelled": false,
+            "rank_before": 8,
+            "rank_after": 1,
+            "dense": 0.383374333,
+            "dense_z": -0.14704285242478293,
+            "reranker": 2.5078125,
+            "reranker_z": 2.2532221630165497,
+            "final": 1.2931161568400165
+          },
+          {
+            "doc_id": "76556",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 2,
+            "dense": 0.448540688,
+            "dense_z": 2.4729540506136054,
+            "reranker": -0.640625,
+            "reranker_z": 0.4117122630050519,
+            "final": 1.2362089780484733
+          },
+          {
+            "doc_id": "530410",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 3,
+            "dense": 0.443280488,
+            "dense_z": 2.261469033393252,
+            "reranker": -0.65625,
+            "reranker_z": 0.40257325605710403,
+            "final": 1.1461315669915633
+          },
+          {
+            "doc_id": "143655",
+            "labelled": false,
+            "rank_before": 13,
+            "rank_after": 4,
+            "dense": 0.371362597,
+            "dense_z": -0.629971675436515,
+            "reranker": 1.5,
+            "reranker_z": 1.6637562148739113,
+            "final": 0.7462650587497407
+          },
+          {
+            "doc_id": "220147",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 5,
+            "dense": 0.413776726,
+            "dense_z": 1.0752777070871906,
+            "reranker": -0.984375,
+            "reranker_z": 0.21065411015019858,
+            "final": 0.5565035489249954
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "259072",
+            "labelled": true,
+            "rank_before": 12,
+            "rank_after": 11,
+            "dense": 0.37206763,
+            "dense_z": -0.6016260010998151,
+            "reranker": -1.0703125,
+            "reranker_z": 0.16038957193648526,
+            "final": -0.1444166572780349
+          }
+        ]
+      },
+      {
+        "query_id": "7703",
+        "question": "Investing using leverage",
+        "ndcg_before": 0.0,
+        "ndcg_after": 0.0,
+        "ndcg_perfect": 0.6131471927654584,
+        "before": [
+          {
+            "doc_id": "419138",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 1,
+            "dense": 0.480466574,
+            "dense_z": 2.3059612607625892,
+            "reranker": 5.078125,
+            "reranker_z": 1.7406270263703567,
+            "final": 1.9667607201272497
+          },
+          {
+            "doc_id": "582161",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 2,
+            "dense": 0.478343368,
+            "dense_z": 2.1924106908392296,
+            "reranker": 4.6875,
+            "reranker_z": 1.473372761612126,
+            "final": 1.7609879333029674
+          },
+          {
+            "doc_id": "317399",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 4,
+            "dense": 0.464128435,
+            "dense_z": 1.4321859441248825,
+            "reranker": 4.1796875,
+            "reranker_z": 1.125942217426426,
+            "final": 1.2484397081058085
+          },
+          {
+            "doc_id": "430689",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 6,
+            "dense": 0.456800669,
+            "dense_z": 1.040291796517432,
+            "reranker": 2.3671875,
+            "reranker_z": -0.11411757105176465,
+            "final": 0.3476461759759141
+          },
+          {
+            "doc_id": "101343",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 7,
+            "dense": 0.451570123,
+            "dense_z": 0.7605584690351467,
+            "reranker": 2.046875,
+            "reranker_z": -0.33326606815351384,
+            "final": 0.1042637467219504
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "419138",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 1,
+            "dense": 0.480466574,
+            "dense_z": 2.3059612607625892,
+            "reranker": 5.078125,
+            "reranker_z": 1.7406270263703567,
+            "final": 1.9667607201272497
+          },
+          {
+            "doc_id": "582161",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 2,
+            "dense": 0.478343368,
+            "dense_z": 2.1924106908392296,
+            "reranker": 4.6875,
+            "reranker_z": 1.473372761612126,
+            "final": 1.7609879333029674
+          },
+          {
+            "doc_id": "543811",
+            "labelled": false,
+            "rank_before": 7,
+            "rank_after": 3,
+            "dense": 0.437197149,
+            "dense_z": -0.008118422982697653,
+            "reranker": 5.8671875,
+            "reranker_z": 2.280480641181983,
+            "final": 1.3650410155161108
+          },
+          {
+            "doc_id": "317399",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 4,
+            "dense": 0.464128435,
+            "dense_z": 1.4321859441248825,
+            "reranker": 4.1796875,
+            "reranker_z": 1.125942217426426,
+            "final": 1.2484397081058085
+          },
+          {
+            "doc_id": "427300",
+            "labelled": false,
+            "rank_before": 6,
+            "rank_after": 5,
+            "dense": 0.443468332,
+            "dense_z": 0.3272689128404352,
+            "reranker": 3.59375,
+            "reranker_z": 0.7250608202890798,
+            "final": 0.5659440573096219
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "552496",
+            "labelled": true,
+            "rank_before": 18,
+            "rank_after": 16,
+            "dense": 0.421131939,
+            "dense_z": -0.8672973022051887,
+            "reranker": 1.53125,
+            "reranker_z": -0.6860416976343784,
+            "final": -0.7585439394627025
+          },
+          {
+            "doc_id": "598993",
+            "labelled": true,
+            "rank_before": 33,
+            "rank_after": 33,
+            "dense": 0.39730832,
+            "dense_z": null,
+            "reranker": null,
+            "reranker_z": null,
+            "final": null
+          }
+        ]
+      },
+      {
+        "query_id": "8018",
+        "question": "Limiting Fees for Monthly Contributions",
+        "ndcg_before": 0.0,
+        "ndcg_after": 0.0,
+        "ndcg_perfect": 1.0,
+        "before": [
+          {
+            "doc_id": "574487",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 3,
+            "dense": 0.383562624,
+            "dense_z": 3.036953566209126,
+            "reranker": -1.7109375,
+            "reranker_z": -0.48581796541919187,
+            "final": 0.9232906472321354
+          },
+          {
+            "doc_id": "346770",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 6,
+            "dense": 0.349104464,
+            "dense_z": 1.1749649837983875,
+            "reranker": -0.71875,
+            "reranker_z": -0.0557107391505452,
+            "final": 0.4365595500290279
+          },
+          {
+            "doc_id": "103120",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 10,
+            "dense": 0.346004635,
+            "dense_z": 1.0074619538796197,
+            "reranker": -0.78125,
+            "reranker_z": -0.08280410773439696,
+            "final": 0.3533023169112097
+          },
+          {
+            "doc_id": "464381",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 2,
+            "dense": 0.3424097,
+            "dense_z": 0.8132052691202251,
+            "reranker": 2.4765625,
+            "reranker_z": 1.3294377296988762,
+            "final": 1.1229447454674157
+          },
+          {
+            "doc_id": "287781",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 1,
+            "dense": 0.338201582,
+            "dense_z": 0.5858144952240832,
+            "reranker": 4.03125,
+            "reranker_z": 2.0033852732221886,
+            "final": 1.4363569620229466
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "287781",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 1,
+            "dense": 0.338201582,
+            "dense_z": 0.5858144952240832,
+            "reranker": 4.03125,
+            "reranker_z": 2.0033852732221886,
+            "final": 1.4363569620229466
+          },
+          {
+            "doc_id": "464381",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 2,
+            "dense": 0.3424097,
+            "dense_z": 0.8132052691202251,
+            "reranker": 2.4765625,
+            "reranker_z": 1.3294377296988762,
+            "final": 1.1229447454674157
+          },
+          {
+            "doc_id": "574487",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 3,
+            "dense": 0.383562624,
+            "dense_z": 3.036953566209126,
+            "reranker": -1.7109375,
+            "reranker_z": -0.48581796541919187,
+            "final": 0.9232906472321354
+          },
+          {
+            "doc_id": "177303",
+            "labelled": false,
+            "rank_before": 10,
+            "rank_after": 4,
+            "dense": 0.325875908,
+            "dense_z": -0.08021828942016067,
+            "reranker": 1.96875,
+            "reranker_z": 1.1093041099550807,
+            "final": 0.6334951502049841
+          },
+          {
+            "doc_id": "195637",
+            "labelled": false,
+            "rank_before": 7,
+            "rank_after": 5,
+            "dense": 0.334343255,
+            "dense_z": 0.3773251034165386,
+            "reranker": 1.09375,
+            "reranker_z": 0.7299969497811559,
+            "final": 0.588928211235309
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "568978",
+            "labelled": true,
+            "rank_before": 12,
+            "rank_after": 14,
+            "dense": 0.320439041,
+            "dense_z": -0.3740060098929236,
+            "reranker": -1.9921875,
+            "reranker_z": -0.6077381240465248,
+            "final": -0.5142452783850844
+          }
+        ]
+      },
+      {
+        "query_id": "8803",
+        "question": "Stock sale cost basis calculations for 2013, now that rules changed, is FIFO or another method the smartest financially?",
+        "ndcg_before": 0.0,
+        "ndcg_after": 0.0,
+        "ndcg_perfect": 0.6131471927654584,
+        "before": [
+          {
+            "doc_id": "414636",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 1,
+            "dense": 0.446560681,
+            "dense_z": 2.0640357618542122,
+            "reranker": 8.3125,
+            "reranker_z": 1.6428122844010593,
+            "final": 1.8113016753823206
+          },
+          {
+            "doc_id": "366560",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 2,
+            "dense": 0.446428508,
+            "dense_z": 2.0595728154957067,
+            "reranker": 5.125,
+            "reranker_z": 0.7680465014578871,
+            "final": 1.284657027073015
+          },
+          {
+            "doc_id": "456749",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 3,
+            "dense": 0.41604811,
+            "dense_z": 1.0337499422611187,
+            "reranker": 7.09375,
+            "reranker_z": 1.3083430144521995,
+            "final": 1.198505785575767
+          },
+          {
+            "doc_id": "111615",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 5,
+            "dense": 0.414971054,
+            "dense_z": 0.9973821277066626,
+            "reranker": 4.546875,
+            "reranker_z": 0.6093880016103509,
+            "final": 0.7645856520488756
+          },
+          {
+            "doc_id": "430718",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 4,
+            "dense": 0.407233775,
+            "dense_z": 0.7361255841025388,
+            "reranker": 5.7890625,
+            "reranker_z": 0.9502893729043813,
+            "final": 0.8646238573836443
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "414636",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 1,
+            "dense": 0.446560681,
+            "dense_z": 2.0640357618542122,
+            "reranker": 8.3125,
+            "reranker_z": 1.6428122844010593,
+            "final": 1.8113016753823206
+          },
+          {
+            "doc_id": "366560",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 2,
+            "dense": 0.446428508,
+            "dense_z": 2.0595728154957067,
+            "reranker": 5.125,
+            "reranker_z": 0.7680465014578871,
+            "final": 1.284657027073015
+          },
+          {
+            "doc_id": "456749",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 3,
+            "dense": 0.41604811,
+            "dense_z": 1.0337499422611187,
+            "reranker": 7.09375,
+            "reranker_z": 1.3083430144521995,
+            "final": 1.198505785575767
+          },
+          {
+            "doc_id": "430718",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 4,
+            "dense": 0.407233775,
+            "dense_z": 0.7361255841025388,
+            "reranker": 5.7890625,
+            "reranker_z": 0.9502893729043813,
+            "final": 0.8646238573836443
+          },
+          {
+            "doc_id": "111615",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 5,
+            "dense": 0.414971054,
+            "dense_z": 0.9973821277066626,
+            "reranker": 4.546875,
+            "reranker_z": 0.6093880016103509,
+            "final": 0.7645856520488756
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "335375",
+            "labelled": true,
+            "rank_before": 12,
+            "rank_after": 12,
+            "dense": 0.373303503,
+            "dense_z": -0.4095621423278772,
+            "reranker": 2.734375,
+            "reranker_z": 0.11197216425050784,
+            "final": -0.0966415583808462
+          },
+          {
+            "doc_id": "322284",
+            "labelled": true,
+            "rank_before": 23,
+            "rank_after": 23,
+            "dense": 0.342066884,
+            "dense_z": null,
+            "reranker": null,
+            "reranker_z": null,
+            "final": null
+          }
+        ]
+      },
+      {
+        "query_id": "9356",
+        "question": "How does leverage work?",
+        "ndcg_before": 0.0,
+        "ndcg_after": 0.0,
+        "ndcg_perfect": 0.6131471927654584,
+        "before": [
+          {
+            "doc_id": "419138",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 1,
+            "dense": 0.442918092,
+            "dense_z": 2.29482409639667,
+            "reranker": 3.421875,
+            "reranker_z": 1.1909048633178851,
+            "final": 1.6324725565493992
+          },
+          {
+            "doc_id": "329923",
+            "labelled": false,
+            "rank_before": 2,
+            "rank_after": 6,
+            "dense": 0.411037803,
+            "dense_z": 1.265625226111927,
+            "reranker": 1.0,
+            "reranker_z": -0.06737907542970992,
+            "final": 0.46582264518694483
+          },
+          {
+            "doc_id": "103362",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 5,
+            "dense": 0.4078255,
+            "dense_z": 1.1619216926021692,
+            "reranker": 2.1953125,
+            "reranker_z": 0.5536449330489419,
+            "final": 0.7969556368702329
+          },
+          {
+            "doc_id": "469125",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 3,
+            "dense": 0.405616134,
+            "dense_z": 1.0905962102250957,
+            "reranker": 3.484375,
+            "reranker_z": 1.2233767068984682,
+            "final": 1.1702645082291192
+          },
+          {
+            "doc_id": "286141",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 4,
+            "dense": 0.405272186,
+            "dense_z": 1.0794924560202095,
+            "reranker": 2.71875,
+            "reranker_z": 0.8255966230363254,
+            "final": 0.9271549562298791
+          }
+        ],
+        "after": [
+          {
+            "doc_id": "419138",
+            "labelled": false,
+            "rank_before": 1,
+            "rank_after": 1,
+            "dense": 0.442918092,
+            "dense_z": 2.29482409639667,
+            "reranker": 3.421875,
+            "reranker_z": 1.1909048633178851,
+            "final": 1.6324725565493992
+          },
+          {
+            "doc_id": "543811",
+            "labelled": false,
+            "rank_before": 6,
+            "rank_after": 2,
+            "dense": 0.398617476,
+            "dense_z": 0.8646568874319658,
+            "reranker": 3.953125,
+            "reranker_z": 1.4669155337528417,
+            "final": 1.2260120752244914
+          },
+          {
+            "doc_id": "469125",
+            "labelled": false,
+            "rank_before": 4,
+            "rank_after": 3,
+            "dense": 0.405616134,
+            "dense_z": 1.0905962102250957,
+            "reranker": 3.484375,
+            "reranker_z": 1.2233767068984682,
+            "final": 1.1702645082291192
+          },
+          {
+            "doc_id": "286141",
+            "labelled": false,
+            "rank_before": 5,
+            "rank_after": 4,
+            "dense": 0.405272186,
+            "dense_z": 1.0794924560202095,
+            "reranker": 2.71875,
+            "reranker_z": 0.8255966230363254,
+            "final": 0.9271549562298791
+          },
+          {
+            "doc_id": "103362",
+            "labelled": false,
+            "rank_before": 3,
+            "rank_after": 5,
+            "dense": 0.4078255,
+            "dense_z": 1.1619216926021692,
+            "reranker": 2.1953125,
+            "reranker_z": 0.5536449330489419,
+            "final": 0.7969556368702329
+          }
+        ],
+        "labelled": [
+          {
+            "doc_id": "229026",
+            "labelled": true,
+            "rank_before": 18,
+            "rank_after": 15,
+            "dense": 0.337121934,
+            "dense_z": -1.1206181630529268,
+            "reranker": 0.703125,
+            "reranker_z": -0.22162033243747964,
+            "final": -0.5812194646836586
+          },
+          {
+            "doc_id": "74369",
+            "labelled": true,
+            "rank_before": 40,
+            "rank_after": 40,
+            "dense": 0.309897363,
+            "dense_z": null,
+            "reranker": null,
+            "reranker_z": null,
+            "final": null
+          }
+        ]
+      }
+    ]
+  },
+  "git_hash": "c5486663863ce67875f5caf64b859a30acff39f2",
+  "code_modified": false
+}
