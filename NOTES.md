@@ -551,3 +551,45 @@ All seven tests are significant, with an adjusted p of 0.0007. That is the small
 - The lists in the notebook have different lengths, because labelled documents were added. The scores are therefore saved as one long row, and the import puts them back by position. A test checks that a shuffled row is rejected.
 - The lists are sorted by document id. Otherwise the added documents at the end would show the labels.
 - The notebook was rehearsed on this Mac with a fake model: a crash in the middle, a restart from the checkpoints, the last cell twice, and the import. The real model is only tested by the 100-pair check on Kaggle.
+
+## 16. v3, part 3: the teacher scores on TRAIN
+
+**What.** The Kaggle scores are imported: 141,698 TRAIN pairs scored by Qwen3-Reranker-4B, in 3.7 hours. `scripts/analyse_teacher.py` compares labelled with unlabelled documents, counts what each filter threshold would remove, and checks the plan's stopping rule. Nothing is trained yet. All numbers are in `reports/v3_teacher_scores.json`.
+
+**Import.** All checks passed: the same pairs, the same settings, no missing values. On 100 pairs, float16 and float32 differ by at most 0.026 (limit 0.5). Qwen does not fit on this Mac, so its scores are checked only on Kaggle.
+
+**Labelled against unlabelled** (Qwen's raw score, above 0 means "more yes than no").
+
+| Documents | Count | 25th percentile | Median | 75th percentile | Above 0 |
+|---|---|---|---|---|---|
+| labelled, all | 14,131 | 0.28 | 3.15 | 5.24 | 77% |
+| labelled, in the top 20 | 9,817 | 2.48 | 4.27 | 5.99 | 92% |
+| labelled, rank 21 or lower | 4,314 | -3.42 | -0.80 | 1.65 | 41% |
+| unlabelled, all | 127,567 | -3.21 | -0.41 | 2.16 | 46% |
+| unlabelled, in the top 20 | 100,183 | -2.41 | 0.30 | 2.60 | 53% |
+| unlabelled, random from ranks 21-100 | 27,384 | -5.38 | -2.87 | -0.39 | 22% |
+
+Key number: take one random labelled and one random unlabelled document from the top 20. The labelled one has the higher score in 83% of cases. 50% would be guessing, 100% a perfect separation. The groups are different but overlap a lot. The scores alone cannot say whether a high unlabelled document is a missing label or a mistake of Qwen.
+
+**The filter.** The thresholds come from 1,286 labelled documents of the 500 held-out questions. The counts are for the 5,000 training questions, which have 115,971 scored unlabelled documents.
+
+| Percentile | Threshold | Removed | Removed in the top 20 | Negatives left per question (median) | Questions with fewer than 5 / none |
+|---|---|---|---|---|---|
+| 10 | -2.70 | 82,284 (71%) | 77% | 5 | 2,275 / 422 |
+| 25 | 0.48 | 48,101 (41%) | 48% | 14 | 394 / 9 |
+| 50 | 3.29 | 16,838 (15%) | 18% | 21 | 11 / 0 |
+| 75 | 5.40 | 3,405 (3%) | 4% | 23 | 0 / 0 |
+
+"Removed" means: not used as a negative. The document stays in the teacher part of the loss. The low thresholds remove mostly the hard negatives from the top 20, so the student would learn from easier ones. The 10th percentile leaves 422 questions without any negative, so for them the labels-only loss has nothing to compare with. The thresholds are not changed because of this: the plan fixed them, and stage 2 chooses.
+
+**Stopping rule: passed.** On the held-out questions the teacher (blend) has nDCG@10 0.594 and DenseOn 0.576. The gain is 0.018 (95% interval 0.007 to 0.030, adjusted p = 0.005). Qwen alone has 0.566 and is not significantly different from DenseOn, but significantly worse than the blend. The gain that the student can copy is small, so its own gain will be hard to prove.
+
+**TRAIN against DEV.** In the top 20, labelled documents have a median score of 4.45 on the held-out questions and 4.40 on DEV. The chance that a labelled one is higher is 84% on both. There is no sign that Qwen has learned TRAIN by heart.
+
+**The highest unlabelled documents.** `artifacts/v3_high_unlabelled.md` (not in git) holds the 10 with the highest scores, for reading by eye. All 10 are in DenseOn's top 6, and none is a copy of a labelled document of its question.
+
+**Pitfalls.**
+
+- The filter uses Qwen's raw score, not the blend. A z-score has mean 0 for every question, so it cannot be compared between questions.
+- Many labelled documents lie outside the top 20 and score low. They pull the thresholds down, so the low thresholds remove more than one would expect.
+- The 10 highest documents are the extreme end. If all 10 are good answers, this does not mean that most of the removed ones are.
