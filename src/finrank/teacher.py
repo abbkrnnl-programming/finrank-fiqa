@@ -18,6 +18,7 @@ SEED = 0
 HELD_OUT = 500
 TOP = 20  # all of these are scored
 DEEP = 5  # and this many random ones from the ranks after them, down to 100
+PERCENTILES = (10, 25, 50, 75)  # filter candidates, see section 3 of the plan
 
 
 def held_out_ids(train_queries: dict[str, str]) -> list[str]:
@@ -75,6 +76,29 @@ def load_scores(folder: Path = ARTIFACT_DIR) -> Run:
     if next(scores, None) is not None:
         raise ValueError("more scores than pairs")
     return run
+
+
+def split_by_label(scores: Run, qrels: Qrels) -> tuple[Run, Run]:
+    """The same scores as two runs: labelled documents, and all others."""
+    labelled: Run = {}
+    unlabelled: Run = {}
+    for q, row in scores.items():
+        relevant = {d for d, label in qrels.get(q, {}).items() if label > 0}
+        labelled[q] = {d: s for d, s in row.items() if d in relevant}
+        unlabelled[q] = {d: s for d, s in row.items() if d not in relevant}
+    return labelled, unlabelled
+
+
+def filter_thresholds(labelled: Run, held_out: list[str]) -> dict[int, float]:
+    """Percentiles of the labelled documents' scores, from the held-out questions only."""
+    values = [s for q in held_out for s in labelled[q].values()]
+    return {p: float(np.percentile(values, p)) for p in PERCENTILES}
+
+
+def highest(run: Run, count: int) -> list[tuple[str, str, float]]:
+    """(query id, document id, score) with the highest scores. Ties are broken by the ids."""
+    rows = [(q, d, s) for q, row in run.items() for d, s in row.items()]
+    return sorted(rows, key=lambda row: (-row[2], row[0], row[1]))[:count]
 
 
 def config() -> dict[str, Any]:

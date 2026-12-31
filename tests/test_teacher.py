@@ -80,3 +80,17 @@ def test_scores_of_lists_with_different_lengths_survive_the_import(
         run_import("one_missing", scores[None, :-1])
     with pytest.raises(ImportCheckError):
         run_import("shuffled", scores[None, ::-1])
+
+
+def test_thresholds_come_from_labelled_documents_of_held_out_queries() -> None:
+    scores = {"1": {"a": 1.0, "b": 3.0, "c": 99.0}, "2": {"a": 50.0, "b": -5.0}}
+    qrels = {"1": {"a": 1, "b": 1, "c": 0}, "2": {"a": 1}}
+    labelled, unlabelled = teacher.split_by_label(scores, qrels)
+    assert labelled == {"1": {"a": 1.0, "b": 3.0}, "2": {"a": 50.0}}
+    assert unlabelled == {"1": {"c": 99.0}, "2": {"b": -5.0}}
+    assert teacher.filter_thresholds(labelled, ["1"]) == {10: 1.2, 25: 1.5, 50: 2.0, 75: 2.5}
+
+
+def test_highest_breaks_ties_by_id() -> None:
+    run = {"2": {"a": 5.0}, "1": {"b": 5.0, "a": 5.0, "c": 7.0}}
+    assert teacher.highest(run, 3) == [("1", "c", 7.0), ("1", "a", 5.0), ("1", "b", 5.0)]
