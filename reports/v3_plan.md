@@ -1,7 +1,8 @@
 # v3 plan: a small, fast reranker trained on FiQA TRAIN and teacher scores
 
-Status: **waiting for approval.** Nothing has been trained. The rules below are fixed once this plan is
-approved. TEST is not used anywhere in v3. If a v3 system is frozen later, its single TEST evaluation
+Status: **approved on 2026-12-31**, with additions made before any training: how the student is used
+(section 4), the share of the teacher's gain (sections 7 and 8) and TRAIN against DEV (section 1). The
+rules are now fixed. TEST is not used anywhere in v3. If a v3 system is frozen later, its single TEST evaluation
 needs its own plan and its own approval.
 
 **Goal.** A reranker that runs on this Mac in under 500 ms per question and is better than DenseOn alone.
@@ -33,11 +34,32 @@ sign of it (`reports/v2_embedders.json`: the lead on TRAIN is 0.005 smaller than
 **Labels do not leak between the splits.** No labelled document is shared by TRAIN and DEV, and no
 question is identical.
 
+**TRAIN is not easier than DEV** (`reports/v3_train_dev.json`, all 5,500 TRAIN questions).
+
+| | TRAIN | DEV |
+|---|---|---|
+| DenseOn nDCG@10 (95% CI) | 0.561 (0.552 to 0.571) | 0.569 (0.537 to 0.600) |
+| BM25 nDCG@10 | 0.251 | 0.269 |
+| Labelled documents: median rank with DenseOn | 6 | 6 |
+| Labelled documents in DenseOn's top 1 / 10 / 20 / 100 | 21% / 60% / 69% / 86% | 23% / 60% / 69% / 87% |
+| Questions with a labelled document in the top 20 | 89% | 87% |
+
+- TRAIN minus DEV is -0.008 for DenseOn (95% interval -0.040 to +0.026), so there is no sign that TRAIN is
+  easier.
+- BM25 has learned nothing from FiQA. DenseOn's lead over it is 0.011 larger on TRAIN, but the interval
+  (-0.019 to +0.041) includes 0. If DenseOn has seen TRAIN, it did not become clearly better on it.
+- **For training:** nothing has to be corrected. The student sees lists on TRAIN that are as difficult as
+  those on DEV, and the DenseOn part of the teacher is not inflated. An easier TRAIN would have meant
+  too few hard cases and a teacher that trusts DenseOn too much.
+- This says nothing about Qwen. We compare its scores on the held-out questions and on DEV when they are
+  here.
+
 ## 2. Data (stage 1)
 
-- DenseOn ranks the top 100 for all 5,500 TRAIN questions. This runs on the Mac.
+- DenseOn ranks the top 100 for all 5,500 TRAIN questions (done, `runs/denseon_train.trec`).
 - **Held-out set:** 500 random TRAIN questions (seed 0). They are never trained on. They are used for early
-  stopping, the filter threshold, learning rates and all choices before the final comparison. The other
+  stopping, the filter threshold, learning rates and all choices before the final comparison. These
+  choices look at the student alone, without DenseOn. The other
   5,000 are for training.
 - **Scored by Qwen3-Reranker-4B** on Kaggle, with the v2 settings and checks, for every question:
 
@@ -45,11 +67,10 @@ question is identical.
 |---|---|---|
 | DenseOn's top 20 | 110,000 | the documents that the system reorders |
 | 5 random ones from ranks 21-100 | 27,500 | negatives from deeper ranks, needed for depth 50 and 100 |
-| labelled documents outside of both | about 3,800 | otherwise they have no teacher score |
+| labelled documents outside of both | 4,198 | otherwise they have no teacher score |
 | 15 random corpus documents | 82,500 | only for the random-negatives ablation, and only if the best variant uses a teacher |
 
-In a sample of 1,000 TRAIN questions, 72% of the labelled documents are in DenseOn's top 20 and 87% in its
-top 100. For 90% of the questions the top 20 holds at least one.
+The notebook gets the lists sorted by document id, without labels.
 
 **Training list:** 16 documents per question. All labelled ones (at most 6), then about two thirds of
 the rest from the top 20 and one third from ranks 21-100.
@@ -100,9 +121,19 @@ others, so there is no p95 yet. DenseOn adds about 33 ms (`reports/v2_embedder_l
 - ettin-32m is the alternative to MiniLM if quality matters more to you than a clean comparison. 68m is
   too slow.
 
-**Final score of a student system:** w * z(student) + (1 - w) * z(DenseOn), with w from 0, 0.05, ..., 1
-chosen on the held-out questions. w = 1 is the student alone. The untrained students get the same
-treatment, otherwise the comparison would be unfair.
+**How the student is used.** DenseOn finds the top 100. The student scores the best 20 of them (or 50 or
+100, section 7), and only these are reordered. Two forms are compared on DEV:
+
+- **alone:** sorted by the student's score;
+- **blended:** w * z(student) + (1 - w) * z(DenseOn), z-scores over the reranked documents of one question.
+
+w comes from 0, 0.05, ..., 1 and is chosen by the same 5-fold cross-validation on DEV as in v2 (seed 0).
+Every question is scored with a weight that was chosen without its fold, and only this held-out score
+counts. The three seeds of a finalist share one weight per fold, chosen on their mean. Each depth and each
+untrained student gets its own weights in the same way. The weight to keep is the best one on all of DEV.
+
+**Rule:** a finalist is used blended if that is significantly better than alone (section 7), otherwise
+alone, because that is simpler. Blending costs almost no time: DenseOn's scores are already there.
 
 ## 5. Training (stages 2 to 4)
 
@@ -144,7 +175,7 @@ This is the most realistic way to beat v2 quality, but the result needs a GPU an
   epoch, 1 seed. The teacher is this model itself, so its scores teach little.
 - About 4.8 hours on two T4s, 7.2 with a margin. It fits in one session, with checkpoints.
 - Risk: the T4 has no bfloat16, and training in float16 can become unstable. A trial of 100 steps comes first.
-- Needs a separate yes from you after stage 4, decided **before** the DEV comparison.
+- **Decided: it waits until after stage 4** and needs a separate yes then, **before** the DEV comparison.
 
 ## 7. Final comparison on DEV (stage 6)
 
@@ -154,16 +185,30 @@ for each question. The weights to keep are those of the seed that is best on the
 
 **Tests:** paired randomization test on nDCG@10, one Holm correction over all of these:
 
-1. each finalist at depth 20 against DenseOn (2 tests)
-2. each finalist at depth 20 against the same student untrained (2)
-3. the better finalist at depth 50 and at depth 100, each against depth 20 (2)
-4. the better finalist at its chosen depth against v2 quality (1)
-5. Qwen with LoRA, blended with DenseOn, against v2 quality (1, only if stage 5 ran)
+1. each finalist at depth 20, alone and blended, against DenseOn (4 tests)
+2. each finalist blended against alone (2). This decides the form for everything below
+3. each finalist against the same student untrained, in the same form (2)
+4. the better finalist at depth 50 and at depth 100, each against depth 20 (2)
+5. the better finalist at its chosen depth against v2 quality (1)
+6. Qwen with LoRA, blended with DenseOn, against v2 quality (1, only if stage 5 ran)
+
+The better finalist is the one with the higher nDCG@10 in its chosen form.
+
+**Share of the teacher's gain.** For each finalist in its chosen form, and for the better one at each depth:
+
+(student - DenseOn) / (v2 quality - DenseOn), with mean nDCG@10 on DEV.
+
+- v2 quality gains 0.033 on DEV (0.569 to 0.602, held-out weights). 100% means that the student keeps
+  all of it, 0% nothing, and less than 0% that it is worse than DenseOn.
+- The 95% interval comes from 10,000 resamples of the questions, the same questions for all three systems
+  (`kept_share` in `src/finrank/evaluate.py`).
+- The interval will be wide, because the teacher's gain is small and 500 questions are few. The share is
+  reported next to the tests and decides nothing.
 
 **Depth.** The better finalist reranks 20, 50 and 100 documents, and each depth gets its own latency
-measurement (50 questions, plugged in, with DenseOn included). w stays the one chosen for depth 20, so
-only the depth changes. A larger depth is chosen only if it is significantly better than 20 **and** its
-p95 is under 500 ms. By the numbers above, 100 is probably too slow for both students, and 50 for MiniLM.
+measurement (50 questions, plugged in, with DenseOn included). The form stays the one chosen for depth
+20. A larger depth is chosen only if it is significantly better than 20 **and** its p95 is under 500 ms.
+By the numbers above, 100 is probably too slow for both students, and 50 for MiniLM.
 
 ## 8. Success rules
 
@@ -173,6 +218,9 @@ p95 is under 500 ms. By the numbers above, 100 is probably too slow for both stu
 | **Our training helped** | significantly better than the same student untrained |
 | **As good as v2 quality** | the 95% interval of the difference lies above -0.01 |
 | **Stretch goal** | significantly better than v2 quality |
+
+Always reported next to these: the share of the teacher's gain that the student keeps, with its interval.
+It has no pass mark.
 
 If the success rule fails, the result is reported as negative and DenseOn stays the fast system.
 
@@ -200,7 +248,7 @@ Hours of a Kaggle session with two T4s. The students need one GPU each, so two r
 
 | Stage | Estimate | With margin (x1.5) |
 |---|---|---|
-| 1. Teacher scores, 141,300 pairs | 3.4 | 5.1 |
+| 1. Teacher scores, 141,698 pairs | 3.4 | 5.1 |
 | 2. Filter threshold, 5 runs | 2.0 | 2.9 |
 | 3. Variants and teachers, 14 runs | 4.6 | 6.8 |
 | 4. Ablations and seeds, 8 runs | 2.6 | 3.9 |
@@ -240,15 +288,12 @@ re-scores 50 pairs per student on this Mac (limit 0.01).
 - The models are no obstacle. The data is: the weights would be trained on FiQA.
 - Whether a model counts as a derivative of its training data is legally unsettled. This is our reading and
   no legal advice.
-- **Suggestion: do not publish the weights for now.** Publish code, numbers and curves. If you want to
-  publish them later, ask the FiQA organisers first, and then use a non-commercial licence (CC BY-NC 4.0)
-  with credit to FiQA and the base model. Apache 2.0 would promise a commercial use that we cannot grant.
+- **Decided: the weights are not published.** Code, numbers and curves are.
 - Texts of FiQA and the lists with teacher scores stay out of git.
 
-## 13. What I need from you
+## 13. Decisions
 
-1. **The students:** ettin-17m and MiniLM-L6, or ettin-32m instead of MiniLM?
-2. **The limit:** is a p95 of 500 ms the right meaning of "fast"?
-3. **The rules** in sections 7 to 9. They cannot change after the first training run.
-
-LoRA can wait until after stage 4. After your yes, I prepare stage 1 and you can start on `train()`.
+- Students: ettin-17m and MiniLM-L6. Limit: p95 of 500 ms. The rules in sections 7 to 9 are approved.
+- LoRA waits until after stage 4. The weights are not published.
+- The body of `train()` is written by the author of this project, by hand.
+- Next: stage 1, the teacher scores. Stage 2 starts when `train()` passes its tests.
