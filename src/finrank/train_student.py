@@ -1,11 +1,12 @@
-"""Train a small reranker on lists of documents. The loop itself is still to be written by hand."""
+"""Train a small reranker on lists of documents."""
 
+import copy
+import math
+import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    import torch
+import torch
 
 
 @dataclass(frozen=True)
@@ -41,16 +42,16 @@ class TrainResult:
     history: list[dict[str, float]] = field(default_factory=list)
 
 
-Score = Callable[["torch.nn.Module", QueryList], "torch.Tensor"]
-Loss = Callable[["torch.Tensor", QueryList], "torch.Tensor"]
+Score = Callable[[torch.nn.Module, QueryList], torch.Tensor]
+Loss = Callable[[torch.Tensor, QueryList], torch.Tensor]
 
 
 def train(
-    model: "torch.nn.Module",
+    model: torch.nn.Module,
     lists: list[QueryList],
     score: Score,
     loss: Loss,
-    evaluate: Callable[["torch.nn.Module"], float],
+    evaluate: Callable[[torch.nn.Module], float],
     config: TrainConfig,
     log: Callable[[dict[str, float]], None] = lambda row: None,
 ) -> TrainResult:
@@ -90,4 +91,91 @@ def train(
         ValueError: `lists` is empty.
         FloatingPointError: a loss is NaN or infinite. The weights are not updated with it.
     """
-    raise NotImplementedError("The training loop is written by hand, see reports/v3_plan.md.")
+    if not lists:
+        raise ValueError("lists is empty")
+
+    torch.manual_seed(config.seed)
+    rng = random.Random(config.seed)
+    optimizer = torch.optim.AdamW(
+        model.parameters(), lr=config.learning_rate, weight_decay=config.weight_decay
+    )
+    # float16 is faster, but small gradients would become 0. The scaler multiplies the loss first
+    # and divides the gradients later. With mixed_precision=False, both do nothing.
+    device = next(model.parameters()).device.type
+    scaler = torch.amp.GradScaler(device, enabled=config.mixed_precision)
+    history = []
+
+    def run_evaluation(step: int) -> float:
+        model.eval()
+        with torch.no_grad():
+            metric = evaluate(model)
+        model.train()
+        row = {"step": step, "metric": metric}
+        history.append(row)
+        log(row)
+        return metric
+
+    best_metric = run_evaluation(0)  # модель до обучения
+    best_step = 0
+    best_weights = copy.deepcopy(model.state_dict())
+    bad_evals = 0
+    stopped_early = False
+    step = 0
+    size = config.lists_per_step
+    total_steps = config.epochs * math.ceil(len(lists) / size)
+
+    def learning_rate(step: int) -> float:
+        """Rises linearly during the warm-up, then falls linearly. Steps count from 1."""
+        if step <= config.warmup_steps:
+            return config.learning_rate * step / config.warmup_steps
+        # + 1, so that the last step still learns a little: 0 would come one step later.
+        left = (total_steps - step + 1) / (total_steps - config.warmup_steps + 1)
+        return config.learning_rate * left
+
+    for epoch in range(1, config.epochs + 1):
+        order = list(lists)
+        rng.shuffle(order)
+        for start in range(0, len(order), size):
+            group = order[start : start + size]  # 1. следующие size списков
+            for parameters in optimizer.param_groups:
+                parameters["lr"] = learning_rate(step + 1)
+            optimizer.zero_grad()
+            group_loss = 0.0
+            for item in group:
+                with torch.autocast(device, dtype=torch.float16, enabled=config.mixed_precision):
+                    item_loss = loss(score(model, item), item) / len(group)  # 2. на что делим?
+                if not torch.isfinite(item_loss):
+                    raise FloatingPointError(f"bad loss at step {step + 1}")
+                scaler.scale(item_loss).backward()  # 3. копим градиенты
+                group_loss += item_loss.item()
+            scaler.unscale_(optimizer)  # the limit is meant for the real gradients
+            torch.nn.utils.clip_grad_norm_(model.parameters(), config.max_grad_norm)
+            scaler.step(optimizer)  # 4. меняем веса
+            scaler.update()
+            step += 1
+            row = {
+                "step": step,
+                "epoch": epoch,
+                "loss": group_loss,
+                "learning_rate": optimizer.param_groups[0]["lr"],
+            }
+            history.append(row)
+            log(row)
+
+            if step % config.eval_every == 0 or step == total_steps:  # 5. пора проверять?
+                metric = run_evaluation(step)
+                if metric > best_metric:  # 6. новый рекорд?
+                    best_metric = metric
+                    best_step = step
+                    best_weights = copy.deepcopy(model.state_dict())
+                    bad_evals = 0
+                else:
+                    bad_evals += 1
+                    stopped_early = bad_evals >= config.patience
+            if stopped_early:
+                break
+        if stopped_early:
+            break
+
+    model.load_state_dict(best_weights)
+    return TrainResult(best_step, best_metric, stopped_early, history)

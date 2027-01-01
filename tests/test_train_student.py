@@ -1,8 +1,4 @@
-"""What the training loop must do, on a toy model. Until it is written, these tests may fail.
-
-Only NotImplementedError is excused. Once train() has a body, a wrong result is a real failure.
-Then delete the `pytestmark` line.
-"""
+"""What the training loop must do, on a toy model."""
 
 import copy
 from collections.abc import Callable, Iterator
@@ -11,8 +7,6 @@ import pytest
 import torch
 
 from finrank.train_student import QueryList, TrainConfig, TrainResult, train
-
-pytestmark = pytest.mark.xfail(raises=NotImplementedError, reason="train() has no body yet")
 
 CONFIG = TrainConfig(
     learning_rate=0.1, epochs=4, lists_per_step=2, warmup_steps=2, eval_every=2, patience=100
@@ -194,3 +188,35 @@ def test_a_broken_loss_stops_the_run_before_it_reaches_the_weights() -> None:
 def test_no_lists_is_an_error() -> None:
     with pytest.raises(ValueError):
         train(toy_model(), [], score, loss, accuracy, CONFIG)
+
+
+def test_mixed_precision_computes_in_float16_and_still_learns() -> None:
+    types = set()
+
+    def spy(model: torch.nn.Module, item: QueryList) -> torch.Tensor:
+        scores = score(model, item)
+        types.add(scores.dtype)
+        return scores.float()
+
+    model = toy_model()
+    settings = TrainConfig(**{**vars(CONFIG), "mixed_precision": True, "epochs": 12})
+    # The scaler skips the first few updates, until its factor no longer overflows.
+    result = train(model, toy_lists(), spy, loss, accuracy, settings)
+    assert torch.float16 in types and model.weight.dtype == torch.float32
+    assert result.best_metric == 1.0
+
+
+def test_gradients_are_clipped_at_their_real_size(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The scaler makes gradients thousands of times larger. Clipping must not see that."""
+    norms = []
+    clip = torch.nn.utils.clip_grad_norm_
+
+    def spy(parameters: Iterator[torch.nn.Parameter], limit: float) -> torch.Tensor:
+        norms.append(float(clip(parameters, limit)))
+        return torch.tensor(norms[-1])
+
+    monkeypatch.setattr(torch.nn.utils, "clip_grad_norm_", spy)
+    settings = TrainConfig(**{**vars(CONFIG), "mixed_precision": True})
+    train(toy_model(), toy_lists(), score, lambda s, x: loss(s.float(), x), accuracy, settings)
+    finite = [norm for norm in norms if norm < float("inf")]
+    assert len(finite) > 8 and max(finite) < 10
