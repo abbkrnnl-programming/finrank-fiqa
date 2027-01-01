@@ -30,8 +30,8 @@ MODELS: dict[str, tuple[str, str]] = {
 }
 
 
-def load_student(name: str) -> "CrossEncoder":
-    """The published model on this Mac's CPU. It returns raw scores."""
+def load_student(name: str, device: str = "cpu") -> "CrossEncoder":
+    """The published model. It returns raw scores."""
     # Imported here so that the rest of this module can be used without loading PyTorch.
     import torch
     from sentence_transformers import CrossEncoder
@@ -43,7 +43,7 @@ def load_student(name: str) -> "CrossEncoder":
         max_length=MAX_LENGTH,
         model_kwargs={"dtype": "float32", "attn_implementation": "sdpa"},
         activation_fn=torch.nn.Identity(),
-        device="cpu",
+        device=device,
     )
 
 

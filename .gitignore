@@ -7,3 +7,5 @@ __pycache__/
 .DS_Store
 # large imported arrays, reproducible from kaggle/ notebooks
 artifacts/
+# holds FiQA labels and teacher scores; build it with scripts/build_notebook.py
+kaggle/07_train_students.ipynb

@@ -28,6 +28,7 @@ EMBEDDERS_SOURCE = (ROOT / "kaggle" / "03_embedders.py").read_text()
 RERANK_V2_SOURCE = (ROOT / "kaggle" / "04_rerank_v2.py").read_text()
 TEST_SOURCE = (ROOT / "kaggle" / "05_rerank_test.py").read_text()
 TEACHER_SOURCE = (ROOT / "kaggle" / "06_teacher_train.py").read_text()
+STUDENTS_SOURCE = (ROOT / "kaggle" / "07_train_students.py").read_text()
 
 
 def constant(name: str, source: str = SOURCE) -> Any:  # noqa: ANN401
@@ -61,6 +62,17 @@ def test_teacher_notebook_uses_the_v2_settings() -> None:
     assert constant("CONFIG", TEACHER_SOURCE) == teacher.config()
     assert constant("PACKAGES", TEACHER_SOURCE) == constant("PACKAGES", TEST_SOURCE)
     assert f'"{teacher.PAIRS_FILE}"' in TEACHER_SOURCE
+
+
+def test_training_notebook_is_valid_and_holds_no_dev_or_test_labels() -> None:
+    """It needs the TRAIN labels, so its .ipynb must never get into git."""
+    notebook = build(STUDENTS_SOURCE, "a" * 40, "PACKED")
+    for cell in notebook["cells"]:
+        if cell["cell_type"] == "code":
+            ast.parse("".join(cell["source"]))
+    assert constant("PACKAGES", STUDENTS_SOURCE) == constant("PACKAGES", TEST_SOURCE)
+    assert "qrels" not in STUDENTS_SOURCE and "fiqa.zip" not in STUDENTS_SOURCE
+    assert "kaggle/07_train_students.ipynb" in (ROOT / ".gitignore").read_text().splitlines()
 
 
 def test_package_versions_match_the_lock_file() -> None:

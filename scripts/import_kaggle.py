@@ -6,6 +6,7 @@ Usage: uv run python scripts/import_kaggle.py ~/Downloads/finrank_01_encode_corp
        uv run python scripts/import_kaggle.py ~/Downloads/finrank_04_rerank_v2.zip
        uv run python scripts/import_kaggle.py ~/Downloads/finrank_05_rerank_test.zip
        uv run python scripts/import_kaggle.py ~/Downloads/finrank_06_teacher_train.zip
+       uv run python scripts/import_kaggle.py ~/Downloads/finrank_07_students.zip
 """
 
 import argparse
@@ -16,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from finrank import data, dense, embedders, rerank, rerank_v2, teacher
+from finrank import data, dense, embedders, rerank, rerank_v2, student_data, teacher
 from finrank.kaggle_import import (
     ImportCheckError,
     import_embedders,
@@ -24,6 +25,7 @@ from finrank.kaggle_import import (
     import_rerankers_v2,
     import_scores,
 )
+from finrank.runs import ROOT
 
 
 def load_corpus(folder: Path) -> dict[str, str]:
@@ -145,6 +147,20 @@ def teacher_scores(zip_path: Path) -> str:
     return f"Imported to {teacher.ARTIFACT_DIR} ({results})"
 
 
+def students(zip_path: Path) -> str:
+    """The trained v3 students and their scores. No DEV labels are loaded here."""
+    # Imported here because it loads PyTorch.
+    from finrank import student_import
+
+    inputs = student_data.make_inputs()
+    queries = data.load_queries("train") | data.load_queries("dev")
+    reports = ROOT / "reports" / "v3_runs"
+    result = student_import.import_students(
+        zip_path, student_import.ARTIFACT_DIR, reports, inputs, queries, data.load_corpus()
+    )
+    return f"Imported to {student_import.ARTIFACT_DIR} ({result})"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("zip_path", type=Path)
@@ -157,6 +173,7 @@ def main() -> None:
         "pairs_v2.json": reranker_v2_scores,
         "pairs_v2_test.json": test_scores,
         teacher.PAIRS_FILE: teacher_scores,
+        "minilm-l6_untrained/result.json": students,
     }
     run_import = next((kinds[name] for name in kinds if name in names), embeddings)
     try:
