@@ -593,3 +593,34 @@ Key number: take one random labelled and one random unlabelled document from the
 - The filter uses Qwen's raw score, not the blend. A z-score has mean 0 for every question, so it cannot be compared between questions.
 - Many labelled documents lie outside the top 20 and score low. They pull the thresholds down, so the low thresholds remove more than one would expect.
 - The 10 highest documents are the extreme end. If all 10 are good answers, this does not mean that most of the removed ones are.
+
+## 17. v3, part 4: a smaller plan, the finished loop, and the training notebook
+
+**What.** The scope of v3 was reduced before any training (`reports/v3_plan.md`). `train()` is finished, and `kaggle/07_train_students.py` trains and scores all students in one notebook. Nothing is trained yet.
+
+**What was changed in `train()`.**
+
+- **Import.** `torch` was imported only for the type checker, so the function failed at the first `torch.` call. Now it is a normal import.
+- **Learning rate.** It is set before every update: it rises for the first 10% of the steps and then falls in a straight line. Large first steps could destroy what the published model already knows. Small last steps let it settle.
+- **Mixed precision.** The forward pass runs in float16, which is faster on a GPU. Very small gradients would become 0 in float16, so the scaler multiplies the loss by a large number first and divides the gradients afterwards. The gradients must be divided back **before** clipping, otherwise the limit of 1.0 would cut numbers that are thousands of times too large.
+- **Last step.** `step == total_steps` was already right and stayed as it was.
+
+**Key formulas**, for the scores s of one list:
+
+- Labels: -log( e^s(labelled) / (e^s(labelled) + sum of e^s(negatives)) ), the mean over the labelled documents. Unlabelled documents above the filter threshold are simply left out.
+- Teacher: KL divergence = sum of p * log(p / q), where p is the teacher's softmax over the list and q the student's.
+- Labels + teacher: the mean of both.
+
+**Why this design.**
+
+- Recipes are compared on MiniLM, because Ettin has probably seen the held-out questions.
+- Every run has its own process and its own GPU. Two threads in one process would share PyTorch's random numbers, and a run could not be repeated.
+- The notebook runs the project's own files and not a copy, so the tested code is the code that trains.
+- The notebook makes the choices by fixed rules. The import computes the held-out scores and the choices again and refuses anything else.
+
+**Pitfalls.**
+
+- The scaler starts with a factor that is too large and skips the first updates until it fits. That is normal. Our first test expected the same weights with and without mixed precision, and was wrong.
+- A few questions have up to 23 labelled documents. With "at most 6" and only 20 + 5 candidates, some lists would have had fewer than 16 documents, so these lists take more labelled ones.
+- This Mac's CPU is extremely slow in float16. Real models were only tested in float32 here. Float16 is first tested on Kaggle, by the smoke test.
+- The notebook needs the TRAIN labels and teacher scores. They are not published, so the built `.ipynb` is git-ignored and must stay private on Kaggle.
