@@ -684,3 +684,5 @@ The finalist keeps 33% of the teacher's gain (95% interval 12% to 55%).
 - Choosing the form and testing it share one Holm correction, and some tests depend on the choice. The code repeats the step until the choice and its own tests agree.
 - macOS starts maintenance jobs when the Mac is plugged in. The measurement waited until they were idle.
 - "Better than untrained" when working alone is not the same as "better in the final system". Always test the system that is really used.
+
+**In the README.** The v3 section is marked "DEV results, TEST not run yet", so nobody compares it with the v1 and v2 TEST tables. `scripts/build_readme.py` fills its two tables from `v3_held_out.json`, `v3_dev.json` and `v3_latency.json`. The section also says what did not work: training gave no significant gain after blending.
