@@ -253,6 +253,21 @@ def v3_tests_table() -> str:
     return "\n".join(lines)
 
 
+def api_load_table() -> str:
+    lines = [
+        "| Mode | Users | p50 | p95 | Requests per second | Requests measured |",
+        "|---|---|---|---|---|---|",
+    ]
+    for mode, rows in read("api_load")["results"].items():
+        for row in rows:
+            lines.append(
+                f"| {mode} | {row['users']} | {milliseconds(row['p50_ms'])} "
+                f"| {milliseconds(row['p95_ms'])} | {row['requests_per_second']:.1f} "
+                f"| {row['requests']} |"
+            )
+    return "\n".join(lines)
+
+
 def draw_plot() -> None:
     systems = read("fusion_dev")["systems"] | read("rerank_dev")["systems"]
     latency = read("latency")["latency"]
@@ -349,6 +364,7 @@ def main() -> None:
         "v2": v2_table,
         "v3": v3_table,
         "v3-tests": v3_tests_table,
+        "api-load": api_load_table,
     }
     for name, table in tables.items():
         text = fill(text, name, table())

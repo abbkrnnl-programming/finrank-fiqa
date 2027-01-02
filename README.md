@@ -261,7 +261,8 @@ of BM25. (Numbers: [reports/fintrust_v1.json](reports/fintrust_v1.json), from co
 
 ## Run the search service
 
-The live system, DenseOn alone, as an HTTP service on the CPU. It needs Docker and about 1.2 GB of memory.
+The live system, DenseOn alone, as an HTTP service on the CPU. It needs Docker. After the load
+test below, the container used 1.63 GiB of memory.
 
 ```bash
 uv run python scripts/build_service_data.py
@@ -283,6 +284,25 @@ curl http://127.0.0.1:8000/search -H "Content-Type: application/json" -d '{"quer
   imported as described below. Without our trained weights, it uses the published ettin-17m.
 - The service has no login. The command above opens it only to this computer.
 - Without Docker: `uv run uvicorn finrank.api:app`.
+
+**Load test** of the container on an Apple M2 with 8 GB, plugged in. Each user sends the next question as
+soon as the last answer arrives:
+
+<!-- api-load:start -->
+| Mode | Users | p50 | p95 | Requests per second | Requests measured |
+|---|---|---|---|---|---|
+| DenseOn | 1 | 57.0 ms | 70.1 ms | 17.3 | 174 |
+| DenseOn | 5 | 0.28 s | 0.31 s | 17.6 | 180 |
+| DenseOn | 10 | 0.65 s | 0.70 s | 15.4 | 163 |
+| DenseOn + reranker | 1 | 0.94 s | 1.25 s | 1.0 | 21 |
+| DenseOn + reranker | 5 | 4.84 s | 5.44 s | 1.0 | 25 |
+| DenseOn + reranker | 10 | 9.91 s | 10.67 s | 1.0 | 29 |
+<!-- api-load:end -->
+
+- Searches run one at a time, because one search already uses several cores. So more users wait longer,
+  and the requests per second stay about the same.
+- The reranker rows rest on few requests, so their p95 is rough.
+- One search is slower in Docker than directly on the Mac (see the v3 table).
 
 ## Run the evaluation
 
