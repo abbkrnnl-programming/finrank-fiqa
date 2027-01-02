@@ -259,7 +259,32 @@ of BM25. (Numbers: [reports/fintrust_v1.json](reports/fintrust_v1.json), from co
   search engine. That is why this project uses human labels, keeps TEST apart, and checks known systems
   against published scores first.
 
-## Run it
+## Run the search service
+
+The live system, DenseOn alone, as an HTTP service on the CPU. It needs Docker and about 1.2 GB of memory.
+
+```bash
+uv run python scripts/build_service_data.py
+docker build -t finrank-api .
+docker run --rm -p 127.0.0.1:8000:8000 -v "$PWD/artifacts/service:/data:ro" finrank-api
+```
+
+Then ask a question:
+
+```bash
+curl http://127.0.0.1:8000/search -H "Content-Type: application/json" -d '{"query": "Is it better to pay off debt or invest?", "top_k": 3}'
+```
+
+- The answer holds the id, score and text of each document, and the time of each step.
+- `top_k` is 1 to 50 (default 10). `"rerank": true` adds the v3 reranker on the top 50, off by default.
+- `GET /health` answers once the models and the index are loaded.
+- The first command collects FiQA texts, vectors and models in `artifacts/service`. They are mounted, and
+  are neither in git nor in the image. It needs the DenseOn vectors from `kaggle/03_embedders.ipynb`,
+  imported as described below. Without our trained weights, it uses the published ettin-17m.
+- The service has no login. The command above opens it only to this computer.
+- Without Docker: `uv run uvicorn finrank.api:app`.
+
+## Run the evaluation
 
 Needs an Apple Silicon Mac, [uv](https://docs.astral.sh/uv/) and `brew install libomp`.
 
