@@ -1,0 +1,14 @@
+{
+  "system": "ettin-17m_both_seed2+denseon@50_test",
+  "config": {
+    "split": "test",
+    "model": "ettin-17m_both_seed2",
+    "first_stage": "denseon",
+    "depth": 50,
+    "weight": 0.2
+  },
+  "seed": null,
+  "timing": {},
+  "git_hash": "e9e8d03e83f5d770a9f78b92b468cb8ef7dd9919",
+  "code_modified": false
+}
