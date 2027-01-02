@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from finrank import embedders, rerank, rerank_v2
-from finrank.data import load_corpus, load_queries
+from finrank import embedders, rerank, rerank_v2, student_data, teacher
+from finrank.data import load_corpus, load_qrels, load_queries
 from finrank.runs import ROOT, git_state
 
 PLACEHOLDER = "__GIT_HASH__"
@@ -40,11 +40,24 @@ def test_inputs() -> str:
     return rerank.pack(rerank_v2.frozen_inputs(load_queries("test"), load_corpus()))
 
 
+def teacher_inputs() -> str:
+    """TRAIN queries only. Labels help to choose the documents, but are not in the notebook."""
+    inputs = teacher.notebook_inputs(load_qrels("train"), load_queries("train"), load_corpus())
+    return rerank.pack(inputs)
+
+
+def student_inputs() -> str:
+    """TRAIN lists with labels and teacher scores, DEV pairs without labels, and the code."""
+    return student_data.pack(student_data.make_inputs())
+
+
 INPUTS = {
     "02_rerank": reranker_inputs,
     "03_embedders": embedder_inputs,
     "04_rerank_v2": reranker_v2_inputs,
     "05_rerank_test": test_inputs,
+    "06_teacher_train": teacher_inputs,
+    "07_train_students": student_inputs,
 }
 
 

@@ -292,12 +292,14 @@ def import_rerankers_v2(
     depths: tuple[int, int],
     score: Callable[[str, str, list[tuple[str, str]]], np.ndarray],
     pairs_file: str = "pairs_v2.json",
+    one_row: bool = False,
 ) -> dict[str, dict[str, Any]]:
     """Run every check, then copy the files. Returns what was compared for each reranker.
 
     pairs are the texts of expected_inputs, query by query. check_rows are the pairs scored in both
     precisions. local_checks says in which precision, and for how many pairs, a model is scored
-    again on this Mac. A model that is missing there was only checked on Kaggle.
+    again on this Mac. A model that is missing there was only checked on Kaggle. With one_row, the
+    lists may have different lengths, and the scores are one long row in the order of the pairs.
     """
     require(not target.exists(), f"{target} already exists")
     names = list(expected_config["rerankers"])
@@ -308,6 +310,8 @@ def import_rerankers_v2(
         require(sorted(found) == allowed, f"zip holds {sorted(found)}, expected {allowed}")
 
     queries, full_depth = len(expected_inputs["query_ids"]), len(expected_inputs["doc_ids"][0])
+    if one_row:
+        queries, full_depth = 1, len(pairs)
     results: dict[str, dict[str, Any]] = {}
     references = {}
     with unpacked(zip_path, check) as folder:

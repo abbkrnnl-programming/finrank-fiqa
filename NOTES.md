@@ -514,3 +514,175 @@ All seven tests are significant, with an adjusted p of 0.0007. That is the small
 - The 20 queries were picked because they went badly. The share of each verdict among them is not a rate for the dataset.
 - Raw scores of the two models cannot be compared with each other: DenseOn gives a similarity, Qwen a logit. The z-scores in brackets are what the system adds up.
 - If these errors lead to a new system, it needs new rules on DEV and its own single TEST evaluation.
+
+## 14. v3, part 1: the plan
+
+**What.** `reports/v3_plan.md` plans a small reranker that learns from FiQA's TRAIN labels and from the v2 quality system. Nothing is trained yet. `src/finrank/train_student.py` has the training loop as a function with a docstring but without a body, and `tests/test_train_student.py` describes what it must do.
+
+**Why this design.**
+
+- This is called distillation: a large teacher scores many documents, and a small student learns to give the same order. The teacher says something about every document, but a label exists for only 2.6 documents per question.
+- An unlabelled document is not automatically wrong. If the teacher likes it, it is not used as a negative.
+- The loop does not know the loss. It gets `score`, `loss` and `evaluate` as functions, so it can be tested on a toy model in two seconds.
+- 500 TRAIN questions are held out for all choices. DEV is used only once, at the end.
+
+**Key formula.** Teacher loss: KL(softmax(teacher scores) || softmax(student scores)) over the documents of one question. Only the order and the distances within a question count, not the level of the scores.
+
+**What the numbers mean.** On this Mac, ettin-17m reranks 20 documents in 141 ms and MiniLM in 297 ms (`reports/v3_student_latency.json`, median of 20 questions). bge-reranker-v2-m3 needed about 5 seconds in v1.
+
+**Pitfalls.**
+
+- Always read what a "ready" model was trained on. The Ettin rerankers have seen FiQA TRAIN, so "untrained" is not really untrained for them.
+- The first latency run overlapped with tests on the same Mac and was thrown away.
+- Tests for code that does not exist yet are marked `xfail` for `NotImplementedError` only. A wrong result still fails.
+
+## 15. v3, part 2: TRAIN against DEV, and the teacher notebook
+
+**What.** The plan is approved, with rules for blending the student and for the share of the teacher's gain that it keeps. DenseOn ranked all 5,500 TRAIN questions. `kaggle/06_teacher_train.ipynb` scores 141,698 TRAIN pairs with Qwen3-Reranker-4B.
+
+**Why compare TRAIN and DEV first?** If the first stage had learned TRAIN by heart, the student would train on lists that are too easy, and the DenseOn part of the teacher would look better than it is.
+
+**Results** (`reports/v3_train_dev.json`). DenseOn has nDCG@10 0.561 on TRAIN and 0.569 on DEV. The labelled documents have a median rank of 6 on both. TRAIN is not easier, so nothing has to be corrected. BM25 is the control, because it has not learned from any text: DenseOn's lead over it is 0.311 on TRAIN and 0.300 on DEV, and the difference may be chance (95% interval -0.019 to +0.041).
+
+**Key formula.** Share kept = (student - DenseOn) / (teacher - DenseOn). It is a ratio of two uncertain numbers, so its interval is computed by resampling the questions, with the same questions for all three systems.
+
+**Pitfalls.**
+
+- The lists in the notebook have different lengths, because labelled documents were added. The scores are therefore saved as one long row, and the import puts them back by position. A test checks that a shuffled row is rejected.
+- The lists are sorted by document id. Otherwise the added documents at the end would show the labels.
+- The notebook was rehearsed on this Mac with a fake model: a crash in the middle, a restart from the checkpoints, the last cell twice, and the import. The real model is only tested by the 100-pair check on Kaggle.
+
+## 16. v3, part 3: the teacher scores on TRAIN
+
+**What.** The Kaggle scores are imported: 141,698 TRAIN pairs scored by Qwen3-Reranker-4B, in 3.7 hours. `scripts/analyse_teacher.py` compares labelled with unlabelled documents, counts what each filter threshold would remove, and checks the plan's stopping rule. Nothing is trained yet. All numbers are in `reports/v3_teacher_scores.json`.
+
+**Import.** All checks passed: the same pairs, the same settings, no missing values. On 100 pairs, float16 and float32 differ by at most 0.026 (limit 0.5). Qwen does not fit on this Mac, so its scores are checked only on Kaggle.
+
+**Labelled against unlabelled** (Qwen's raw score, above 0 means "more yes than no").
+
+| Documents | Count | 25th percentile | Median | 75th percentile | Above 0 |
+|---|---|---|---|---|---|
+| labelled, all | 14,131 | 0.28 | 3.15 | 5.24 | 77% |
+| labelled, in the top 20 | 9,817 | 2.48 | 4.27 | 5.99 | 92% |
+| labelled, rank 21 or lower | 4,314 | -3.42 | -0.80 | 1.65 | 41% |
+| unlabelled, all | 127,567 | -3.21 | -0.41 | 2.16 | 46% |
+| unlabelled, in the top 20 | 100,183 | -2.41 | 0.30 | 2.60 | 53% |
+| unlabelled, random from ranks 21-100 | 27,384 | -5.38 | -2.87 | -0.39 | 22% |
+
+Key number: take one random labelled and one random unlabelled document from the top 20. The labelled one has the higher score in 83% of cases. 50% would be guessing, 100% a perfect separation. The groups are different but overlap a lot. The scores alone cannot say whether a high unlabelled document is a missing label or a mistake of Qwen.
+
+**The filter.** The thresholds come from 1,286 labelled documents of the 500 held-out questions. The counts are for the 5,000 training questions, which have 115,971 scored unlabelled documents.
+
+| Percentile | Threshold | Removed | Removed in the top 20 | Negatives left per question (median) | Questions with fewer than 5 / none |
+|---|---|---|---|---|---|
+| 10 | -2.70 | 82,284 (71%) | 77% | 5 | 2,275 / 422 |
+| 25 | 0.48 | 48,101 (41%) | 48% | 14 | 394 / 9 |
+| 50 | 3.29 | 16,838 (15%) | 18% | 21 | 11 / 0 |
+| 75 | 5.40 | 3,405 (3%) | 4% | 23 | 0 / 0 |
+
+"Removed" means: not used as a negative. The document stays in the teacher part of the loss. The low thresholds remove mostly the hard negatives from the top 20, so the student would learn from easier ones. The 10th percentile leaves 422 questions without any negative, so for them the labels-only loss has nothing to compare with. The thresholds are not changed because of this: the plan fixed them, and stage 2 chooses.
+
+**Stopping rule: passed.** On the held-out questions the teacher (blend) has nDCG@10 0.594 and DenseOn 0.576. The gain is 0.018 (95% interval 0.007 to 0.030, adjusted p = 0.005). Qwen alone has 0.566 and is not significantly different from DenseOn, but significantly worse than the blend. The gain that the student can copy is small, so its own gain will be hard to prove.
+
+**TRAIN against DEV.** In the top 20, labelled documents have a median score of 4.45 on the held-out questions and 4.40 on DEV. The chance that a labelled one is higher is 84% on both. There is no sign that Qwen has learned TRAIN by heart.
+
+**The highest unlabelled documents.** `artifacts/v3_high_unlabelled.md` (not in git) holds the 10 with the highest scores, for reading by eye. All 10 are in DenseOn's top 6, and none is a copy of a labelled document of its question.
+
+**Pitfalls.**
+
+- The filter uses Qwen's raw score, not the blend. A z-score has mean 0 for every question, so it cannot be compared between questions.
+- Many labelled documents lie outside the top 20 and score low. They pull the thresholds down, so the low thresholds remove more than one would expect.
+- The 10 highest documents are the extreme end. If all 10 are good answers, this does not mean that most of the removed ones are.
+
+## 17. v3, part 4: a smaller plan, the finished loop, and the training notebook
+
+**What.** The scope of v3 was reduced before any training (`reports/v3_plan.md`). `train()` is finished, and `kaggle/07_train_students.py` trains and scores all students in one notebook. Nothing is trained yet.
+
+**What was changed in `train()`.**
+
+- **Import.** `torch` was imported only for the type checker, so the function failed at the first `torch.` call. Now it is a normal import.
+- **Learning rate.** It is set before every update: it rises for the first 10% of the steps and then falls in a straight line. Large first steps could destroy what the published model already knows. Small last steps let it settle.
+- **Mixed precision.** The forward pass runs in float16, which is faster on a GPU. Very small gradients would become 0 in float16, so the scaler multiplies the loss by a large number first and divides the gradients afterwards. The gradients must be divided back **before** clipping, otherwise the limit of 1.0 would cut numbers that are thousands of times too large.
+- **Last step.** `step == total_steps` was already right and stayed as it was.
+
+**Key formulas**, for the scores s of one list:
+
+- Labels: -log( e^s(labelled) / (e^s(labelled) + sum of e^s(negatives)) ), the mean over the labelled documents. Unlabelled documents above the filter threshold are simply left out.
+- Teacher: KL divergence = sum of p * log(p / q), where p is the teacher's softmax over the list and q the student's.
+- Labels + teacher: the mean of both.
+
+**Why this design.**
+
+- Recipes are compared on MiniLM, because Ettin has probably seen the held-out questions.
+- Every run has its own process and its own GPU. Two threads in one process would share PyTorch's random numbers, and a run could not be repeated.
+- The notebook runs the project's own files and not a copy, so the tested code is the code that trains.
+- The notebook makes the choices by fixed rules. The import computes the held-out scores and the choices again and refuses anything else.
+
+**Pitfalls.**
+
+- The scaler starts with a factor that is too large and skips the first updates until it fits. That is normal. Our first test expected the same weights with and without mixed precision, and was wrong.
+- A few questions have up to 23 labelled documents. With "at most 6" and only 20 + 5 candidates, some lists would have had fewer than 16 documents, so these lists take more labelled ones.
+- This Mac's CPU is extremely slow in float16. Real models were only tested in float32 here. Float16 is first tested on Kaggle, by the smoke test.
+- The notebook needs the TRAIN labels and teacher scores. They are not published, so the built `.ipynb` is git-ignored and must stay private on Kaggle.
+
+## 18. v3, part 5: the trained students and the DEV comparison
+
+**What.** All students are trained (57 minutes on two T4s), checked, compared once on DEV and timed on this Mac. Nothing was trained or changed after DEV was seen. TEST was not used.
+
+**Result in one sentence.** ettin-17m, trained on labels and teacher scores, reranking DenseOn's top 50 and blended with DenseOn, is a **success by the rules** (better than DenseOn, under 500 ms), **but we could not show that our training caused it**.
+
+**Held-out TRAIN** (`reports/v3_held_out.json`, student alone, top 20, nDCG@10; DenseOn has 0.576).
+
+| | Untrained | Labels | Teacher | Labels + teacher | Without the filter |
+|---|---|---|---|---|---|
+| MiniLM | 0.462 | 0.480 | 0.488 | **0.490** | 0.487 |
+| ettin-17m (seeds 0 / 1 / 2) | 0.490 | | | 0.508 / 0.508 / 0.508 | |
+
+- Labels + teacher won. It is better than labels only (+0.010, 95% interval +0.001 to +0.019), but its lead over teacher only (+0.002) may be chance.
+- The filter gives +0.003 (-0.002 to +0.008). That is no proof that it helps.
+- The three seeds differ by 0.0004, so the random order of training hardly matters. This says nothing about other questions.
+
+**Curves** (`reports/v3_curves.png`). Every run made all 1,250 steps. In two runs the patience ran out exactly at the last step, so nothing was cut off. The best steps lie between 628 and 1,250, and the weights of the best step were kept. After it, the held-out score fell by at most 0.003. That is no clear overfitting. The strongest hint is "labels only": its best step is in the middle, while the training loss went on falling. The teacher's scores seem to make training steadier, but this is one seed.
+
+**DEV** (`reports/v3_dev.md`, 500 questions).
+
+| System | nDCG@10 (95% CI) | Minus DenseOn (95% CI) |
+|---|---|---|
+| DenseOn | 0.569 (0.537 to 0.600) | |
+| ettin-17m trained, alone@20 | 0.505 (0.474 to 0.537) | -0.064 (-0.083 to -0.045) |
+| ettin-17m trained, blended@20 | 0.577 (0.545 to 0.609) | +0.008 (+0.001 to +0.016) |
+| ettin-17m untrained, blended@50 | 0.578 (0.546 to 0.610) | +0.009 (+0.002 to +0.017) |
+| **ettin-17m trained, blended@50** | **0.580 (0.548 to 0.611)** | **+0.011 (+0.003 to +0.019)** |
+| v2 quality | 0.602 (0.570 to 0.633) | +0.033 (+0.022 to +0.045) |
+
+**Latency** (`reports/v3_latency.json`, full system, 50 questions, plugged in): p95 is 206 ms for 20 documents and 379 ms for 50. DenseOn alone has 36 ms.
+
+**The success rules, as written before training.**
+
+| Rule | Met | Why |
+|---|---|---|
+| Success: better than DenseOn and p95 under 500 ms | **yes** | +0.011, adjusted p = 0.022; 379 ms |
+| Our training helped | no | +0.002 over untrained in the same form, adjusted p = 0.48 |
+| As good as v2 quality | no | -0.022, interval -0.032 to -0.012, must lie above -0.010 |
+| Stretch goal: better than v2 quality | no | it is significantly worse |
+
+The finalist keeps 33% of the teacher's gain (95% interval 12% to 55%).
+
+**How to read this honestly.**
+
+- The gain is small, and it costs about ten times DenseOn's latency.
+- Alone, every student is much worse than DenseOn. A small reranker helps only as a second opinion: the best weight for it is 0.2.
+- Training clearly improved the students when they work alone. After blending, almost nothing of that is left: the published Ettin model blended the same way is nearly as good. Ettin had probably been trained on FiQA before, so there was less to gain.
+- The success depends on depth 50. At depth 20 the adjusted p is 0.054, just above the limit. Depth 50 was allowed because it is significantly better than 20 (adjusted p = 0.042) and fast enough. Both are close to 0.05, so this is a weak success.
+- Before the latency was measured, we already knew that it would decide the result. The measuring script was committed before DEV was used and was run once.
+- DEV has been used for many choices since v1. Only a new, single TEST evaluation could confirm the result, and it needs its own plan.
+
+**Key formula.** Final score = 0.2 * z(ettin-17m) + 0.8 * z(DenseOn) over DenseOn's top 50. The DEV scores above are held out: each question uses a weight chosen without its own fold.
+
+**Pitfalls.**
+
+- Choosing the form and testing it share one Holm correction, and some tests depend on the choice. The code repeats the step until the choice and its own tests agree.
+- macOS starts maintenance jobs when the Mac is plugged in. The measurement waited until they were idle.
+- "Better than untrained" when working alone is not the same as "better in the final system". Always test the system that is really used.
+
+**In the README.** The v3 section is marked "DEV results, TEST not run yet", so nobody compares it with the v1 and v2 TEST tables. `scripts/build_readme.py` fills its two tables from `v3_held_out.json`, `v3_dev.json` and `v3_latency.json`. The section also says what did not work: training gave no significant gain after blending.

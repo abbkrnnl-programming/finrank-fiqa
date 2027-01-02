@@ -1,0 +1,63 @@
+{
+ "choices": {
+  "recipe": "both",
+  "finalist": "ettin-17m"
+ },
+ "held_out_ndcg@10": {
+  "ettin-17m_both_seed0": 0.5076983066852354,
+  "ettin-17m_both_seed1": 0.5078402955971983,
+  "ettin-17m_both_seed2": 0.5081477634247378,
+  "ettin-17m_untrained": 0.49030807882239746,
+  "minilm-l6_both_no-filter_seed0": 0.4872414260746978,
+  "minilm-l6_both_seed0": 0.4899277516198724,
+  "minilm-l6_labels_seed0": 0.48007155013612307,
+  "minilm-l6_teacher_seed0": 0.4877758393280456,
+  "minilm-l6_untrained": 0.4624656889565415
+ },
+ "rescored": {
+  "minilm-l6_both_seed0": 1.430511474609375e-06,
+  "minilm-l6_untrained": 4.76837158203125e-06,
+  "ettin-17m_untrained": 2.6226043701171875e-06,
+  "ettin-17m_both_seed0": 2.86102294921875e-06,
+  "ettin-17m_both_seed1": 2.86102294921875e-06,
+  "ettin-17m_both_seed2": 3.337860107421875e-06
+ },
+ "smoke_test": {
+  "minilm-l6": {
+   "good": 4.911368370056152,
+   "bad": -11.297317504882812,
+   "float16_against_float32": 0.005435943603515625,
+   "first_loss": 2.4066582061350346,
+   "last_loss": 1.0943437293171883,
+   "seconds_per_list": 0.10373212695121765,
+   "seconds_per_scored_pair": 0.002841087579727173
+  },
+  "ettin-17m": {
+   "good": 8.920280456542969,
+   "bad": -2.5893921852111816,
+   "float16_against_float32": 0.0058498382568359375,
+   "first_loss": 1.02656817343086,
+   "last_loss": 0.5432946551591158,
+   "seconds_per_list": 0.08334360420703887,
+   "seconds_per_scored_pair": 0.0015976285934448241
+  },
+  "estimated_hours": 1.594526145193312
+ },
+ "timing": {
+  "run_seconds": {
+   "minilm-l6_labels_seed0": 861.1061446666718,
+   "minilm-l6_teacher_seed0": 850.3747489452362,
+   "minilm-l6_both_seed0": 808.1858677864075,
+   "minilm-l6_untrained": 96.91530132293701,
+   "ettin-17m_untrained": 50.368143796920776,
+   "ettin-17m_both_seed0": 724.6720433235168,
+   "minilm-l6_both_no-filter_seed0": 852.9753406047821,
+   "ettin-17m_both_seed1": 766.7058138847351,
+   "ettin-17m_both_seed2": 776.020626783371
+  },
+  "total_seconds": 3434.66099524498,
+  "reused_runs": [],
+  "note": "Kaggle timing, not a latency result"
+ },
+ "git_hash": "77413307daf22e770be7639bbc55448948b7c0b2"
+}

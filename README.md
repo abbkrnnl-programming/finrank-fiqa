@@ -166,6 +166,62 @@ longer change the choice.
 - **The largest problem has moved** from finding the answer to ordering the results
   ([diagnosis](reports/v2_diagnosis_fast.md)).
 
+## v3: a small distilled reranker
+
+> **DEV results, TEST not run yet.** These scores cannot be compared with the TEST tables above.
+
+The v2 quality system needs a GPU. v3 asks whether a small model can learn from it and still answer in
+under 500 ms on the laptop CPU. The [plan and success rules](reports/v3_plan.md) were committed before
+training.
+
+**What was trained.** Two small cross-encoders, MiniLM-L6 and ettin-17m, on TRAIN queries only. They
+learned from the human labels, from the scores of the v2 quality system (the teacher), or from both. When
+learning from the labels, a filter left out unlabelled documents that the teacher's reranker scored
+highly, because they may be missing labels. The model weights are not published.
+
+**Held-out TRAIN queries**, not used for training. Each model reorders DenseOn's top 20 alone, without
+blending:
+
+<!-- v3-held-out:start -->
+| Model (500 held-out TRAIN queries) | nDCG@10 (95% CI) |
+|---|---|
+| DenseOn, for comparison | 0.576 (0.545–0.608) |
+| MiniLM-L6, untrained | 0.462 (0.432–0.494) |
+| MiniLM-L6, labels only | 0.480 (0.449–0.511) |
+| MiniLM-L6, teacher only | 0.488 (0.457–0.519) |
+| MiniLM-L6, labels + teacher | 0.490 (0.459–0.521) |
+| MiniLM-L6, labels + teacher, no filter | 0.487 (0.456–0.519) |
+| ettin-17m, untrained | 0.490 (0.459–0.523) |
+| **ettin-17m, labels + teacher** (chosen) | 0.508 (0.476–0.540) |
+<!-- v3-held-out:end -->
+
+Training helped both models when they rank alone, but neither comes close to DenseOn. These queries also
+chose the recipe, the model and the training step to keep, so the trained scores may be slightly too high.
+The row for the chosen model is one of three seeds; all three round to the same score.
+
+**DEV**, used once for the final comparison:
+
+<!-- v3-dev:start -->
+| System (DEV, 500 queries) | nDCG@10 (95% CI) | Minus DenseOn (95% CI) | Latency p50 / p95 |
+|---|---|---|---|
+| DenseOn (v2 fast) | 0.569 (0.537–0.600) | – | 32.1 ms / 35.5 ms |
+| ettin-17m trained, without blending, top 50 | 0.469 (0.436–0.501) | -0.100 (-0.123 to -0.078) | – |
+| DenseOn + ettin-17m untrained, top 50 | 0.578 (0.546–0.610) | +0.009 (+0.002 to +0.017) | – |
+| DenseOn + ettin-17m trained, top 20 | 0.577 (0.545–0.609) | +0.008 (+0.001 to +0.016) | 0.17 s / 0.21 s |
+| **DenseOn + ettin-17m trained**, top 50 (chosen) | 0.580 (0.548–0.611) | +0.011 (+0.003 to +0.019) | 0.30 s / 0.38 s |
+| v2 quality: DenseOn + Qwen3-Reranker-4B, top 20 | 0.602 (0.570–0.633) | +0.033 (+0.022 to +0.045) | – |
+<!-- v3-dev:end -->
+
+- **Better than DenseOn, by the rules fixed beforehand:** +0.011 nDCG@10 (Holm-adjusted p = 0.022), with
+  p95 latency under 500 ms. The success is narrow: with the top 20 instead of 50, p = 0.054.
+- **Training gave no significant gain after blending:** only +0.002 over the same model untrained
+  (p = 0.48). So we cannot show that our training caused the gain over DenseOn. "Untrained" means
+  without our training: the published ettin-17m had already seen FiQA TRAIN queries.
+- **Clearly worse than v2 quality:** -0.022 (p = 0.001).
+
+All eight tests are in [reports/v3_dev.md](reports/v3_dev.md), corrected together with Holm's method. In
+the blended systems, the weight is chosen by cross-validation on DEV.
+
 ## How the evaluation is protected
 
 - All settings (BM25 parameters, fusion weight, rerank depth) are chosen on DEV.
