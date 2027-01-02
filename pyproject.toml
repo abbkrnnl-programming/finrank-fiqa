@@ -54,4 +54,5 @@ select = ["E", "F", "I", "UP", "B", "ANN"]
 "scripts/write_diagnosis.py" = ["E501"]  # report text with numbers filled in
 "scripts/diagnose_fast.py" = ["E501"]  # the same
 "scripts/compare_rerankers_v2.py" = ["E501"]  # the same
+"scripts/compare_students.py" = ["E501"]  # the same
 "kaggle/*.ipynb" = ["E501"]  # generated; one line holds the packed inputs
