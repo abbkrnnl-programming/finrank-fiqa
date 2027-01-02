@@ -13,9 +13,12 @@ dependencies = [
     "ranx",
     "ir-datasets",
     "fastapi",
+    "uvicorn",
 ]
 
 [dependency-groups]
+# What the Docker image needs to answer searches, without the evaluation packages.
+service = ["fastapi", "numpy", "sentence-transformers", "torch", "uvicorn"]
 dev = [
     "accelerate>=1.16.0",
     "matplotlib>=3.11.2",
