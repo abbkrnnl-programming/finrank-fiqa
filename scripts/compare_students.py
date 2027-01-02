@@ -39,8 +39,8 @@ def describe(scores: final.Scores, mrr: list[final.Scores], dense: final.Scores)
         "mrr@10": final.mean(final.average(mrr)),
         "minus_denseon": final.mean(difference),
         "minus_denseon_ci95": bootstrap_ci(difference),
-        "better_than_denseon": sum(d > 1e-12 for d in difference.values()),
-        "worse_than_denseon": sum(d < -1e-12 for d in difference.values()),
+        "better_than_denseon": int(sum(d > 1e-12 for d in difference.values())),
+        "worse_than_denseon": int(sum(d < -1e-12 for d in difference.values())),
     }
 
 
