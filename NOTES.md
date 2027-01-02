@@ -716,3 +716,36 @@ The finalist keeps 33% of the teacher's gain (95% interval 12% to 55%).
 **Decision.** DenseOn alone is the live system: +0.008 is not worth about ten times the latency (p95 379 ms against 36 ms). Statistically significant is not the same as useful.
 
 **Pitfall.** The Mac went to sleep with its lid closed during the run. The run continued when it woke up. `caffeinate -i` does not prevent sleep when the lid is closed.
+
+## 20. The search service
+
+**What was built.** A small HTTP service with FastAPI for the live system, DenseOn alone. `GET /health` says whether it is ready. `POST /search` takes a question, `top_k` and an optional `rerank`, and returns ids, scores, texts and the time of each step.
+
+**Why this design.**
+
+- **Two files.** `service.py` holds the search engine and knows nothing about HTTP. `api.py` checks the input and calls the engine. The tests pass a toy engine with three documents, so they need no download.
+- **Load once.** The models and the index are loaded at startup. The server accepts requests only after that, so the first user does not wait for the loading.
+- **One search at a time.** A lock lets one search run while the others wait. One search already uses several cores. Running ten together would not be faster and would need more memory. The waiting time is returned as `wait_ms`.
+- **Strict input.** Empty questions, a `top_k` above 50 and misspelled fields get the error 422. 50 is the reranker's depth, so every returned score is a real one.
+- **No data in the image.** The FiQA terms allow non-commercial use only. So texts, vectors and models are built into `artifacts/service` and mounted read-only. `.dockerignore` lets only the code and the package list reach the build.
+
+**Check.** For 25 DEV questions the service returned the same top 10 as the saved rankings, with and without the reranker, on the Mac and in Docker.
+
+**Load test** (`reports/api_load.json`, Docker on the M2, plugged in).
+
+| Mode | Users | p50 | p95 | Requests per second |
+|---|---|---|---|---|
+| DenseOn | 1 | 57 ms | 70 ms | 17.3 |
+| DenseOn | 5 | 285 ms | 306 ms | 17.6 |
+| DenseOn | 10 | 647 ms | 695 ms | 15.4 |
+| DenseOn + reranker | 1 | 0.94 s | 1.25 s | 1.0 |
+| DenseOn + reranker | 5 | 4.84 s | 5.44 s | 1.0 |
+| DenseOn + reranker | 10 | 9.91 s | 10.67 s | 1.0 |
+
+**Key formula.** Little's law: users in the system = requests per second * time per request. Check: 17.6 * 0.285 s is about 5 users. When the throughput is at its limit, twice as many users means twice the waiting time. For more throughput one needs more machines or batching, not more threads.
+
+**Pitfalls.**
+
+- **Too many threads.** The first load test showed 134 ms for one user in Docker, but about 34 ms directly on the Mac. PyTorch had started 8 threads in Docker, also on the four slow cores. With 2 threads a search took about 55 ms. The image now uses 2. The reranker would be faster with 4, but it is not the live mode. Always compare a new measurement with an old one: the first number looked normal on its own.
+- Docker on a Mac runs inside a small Linux computer, so these numbers are not those of a real Linux server.
+- After plugging in, macOS indexed files for some minutes. The test waited until that was over.
