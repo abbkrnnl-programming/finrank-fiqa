@@ -198,51 +198,57 @@ def v2_tests_table() -> str:
     return "\n".join(lines)
 
 
-def v3_held_out_table() -> str:
-    scores = read("v3_held_out")["ndcg@10"]
-    names = {
-        "DenseOn": "DenseOn, for comparison",
-        "minilm-l6_untrained": "MiniLM-L6, untrained",
-        "minilm-l6_labels_seed0": "MiniLM-L6, labels only",
-        "minilm-l6_teacher_seed0": "MiniLM-L6, teacher only",
-        "minilm-l6_both_seed0": "MiniLM-L6, labels + teacher",
-        "minilm-l6_both_no-filter_seed0": "MiniLM-L6, labels + teacher, no filter",
-        "ettin-17m_untrained": "ettin-17m, untrained",
-        "ettin-17m_both_seed0": "**ettin-17m, labels + teacher** (chosen)",
-    }
-    lines = ["| Model (500 held-out TRAIN queries) | nDCG@10 (95% CI) |", "|---|---|"]
-    for name, label in names.items():
-        low, high = scores[name]["ci95"]
-        lines.append(f"| {label} | {scores[name]['mean']:.3f} ({low:.3f}–{high:.3f}) |")
+def v3_table() -> str:
+    dev, latency = read("v3_dev")["systems"], read("v3_latency")["latency"]
+    test = read("v3_test_comparison")["systems"]
+    quality = read("test_qwen+denseon@20")
+    # Label, name in the DEV report, TEST scores, latency. Only these two systems were timed for v3.
+    rows = [
+        ("**DenseOn alone** (live system)", "DenseOn", test["denseon"], latency["DenseOn"]),
+        (
+            "DenseOn + ettin-17m, not trained by us",
+            "ettin-17m untrained, blended@50",
+            test["untrained"],
+            None,
+        ),
+        (
+            "DenseOn + ettin-17m, trained by us",
+            "ettin-17m trained, blended@50",
+            test["trained"],
+            latency["ettin-17m@50"],
+        ),
+        ("v2 quality, for comparison", "v2 quality", quality, None),
+    ]
+    lines = [
+        "| System | nDCG@10 on DEV (95% CI) | nDCG@10 on TEST (95% CI) | Latency p50 / p95 |",
+        "|---|---|---|---|",
+    ]
+    for label, name, scores, times in rows:
+        cells = []
+        for value, (low, high) in (
+            (dev[name]["ndcg@10"], dev[name]["ci95"]),
+            (scores["metrics"]["ndcg@10"], scores["ci95"]["ndcg@10"]),
+        ):
+            cells.append(f"{value:.3f} ({low:.3f}–{high:.3f})")
+        lines.append(f"| {label} | {' | '.join(cells)} | {latency_cell(times)} |")
     return "\n".join(lines)
 
 
-def v3_dev_table() -> str:
-    systems, times = read("v3_dev")["systems"], read("v3_latency")["latency"]
-    # Name in the report -> (label, name in the latency report). Only the finalist was timed.
-    names = {
-        "DenseOn": ("DenseOn (v2 fast)", "DenseOn"),
-        "ettin-17m trained, alone@50": ("ettin-17m trained, without blending, top 50", None),
-        "ettin-17m untrained, blended@50": ("DenseOn + ettin-17m untrained, top 50", None),
-        "ettin-17m trained, blended@20": ("DenseOn + ettin-17m trained, top 20", "ettin-17m@20"),
-        "ettin-17m trained, blended@50": (
-            "**DenseOn + ettin-17m trained**, top 50 (chosen)",
-            "ettin-17m@50",
-        ),
-        "v2 quality": ("v2 quality: DenseOn + Qwen3-Reranker-4B, top 20", None),
-    }
+def v3_tests_table() -> str:
+    dev, test = read("v3_dev")["tests"], read("v3_test_comparison")["comparisons"]
     lines = [
-        "| System (DEV, 500 queries) | nDCG@10 (95% CI) | Minus DenseOn (95% CI) "
-        "| Latency p50 / p95 |",
-        "|---|---|---|---|",
+        "| Trained reranker, blended, against | DEV: difference, p (Holm) "
+        "| TEST: difference, p (Holm) |",
+        "|---|---|---|",
     ]
-    for name, (label, timed) in names.items():
-        row = systems[name]
-        (low, high), (diff_low, diff_high) = row["ci95"], row["minus_denseon_ci95"]
-        difference = f"{row['minus_denseon']:+.3f} ({diff_low:+.3f} to {diff_high:+.3f})"
+    for label, on_dev, on_test in (
+        ("DenseOn alone", "blended@50 vs DenseOn", "trained vs denseon ndcg@10"),
+        ("the same without our training", "chosen vs untrained", "trained vs untrained ndcg@10"),
+    ):
+        a, b = dev[on_dev], test[on_test]
         lines.append(
-            f"| {label} | {row['ndcg@10']:.3f} ({low:.3f}–{high:.3f}) "
-            f"| {'–' if name == 'DenseOn' else difference} | {latency_cell(times.get(timed))} |"
+            f"| {label} | {a['difference']:+.3f}, p = {p_text(a['p_holm'])} "
+            f"| {b['difference']:+.3f}, p = {p_text(b['p_value_holm'])} |"
         )
     return "\n".join(lines)
 
@@ -341,8 +347,8 @@ def main() -> None:
         "v2-results": v2_results_table,
         "v2-tests": v2_tests_table,
         "v2": v2_table,
-        "v3-held-out": v3_held_out_table,
-        "v3-dev": v3_dev_table,
+        "v3": v3_table,
+        "v3-tests": v3_tests_table,
     }
     for name, table in tables.items():
         text = fill(text, name, table())
