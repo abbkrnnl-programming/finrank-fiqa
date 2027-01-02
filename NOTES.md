@@ -624,3 +624,63 @@ Key number: take one random labelled and one random unlabelled document from the
 - A few questions have up to 23 labelled documents. With "at most 6" and only 20 + 5 candidates, some lists would have had fewer than 16 documents, so these lists take more labelled ones.
 - This Mac's CPU is extremely slow in float16. Real models were only tested in float32 here. Float16 is first tested on Kaggle, by the smoke test.
 - The notebook needs the TRAIN labels and teacher scores. They are not published, so the built `.ipynb` is git-ignored and must stay private on Kaggle.
+
+## 18. v3, part 5: the trained students and the DEV comparison
+
+**What.** All students are trained (57 minutes on two T4s), checked, compared once on DEV and timed on this Mac. Nothing was trained or changed after DEV was seen. TEST was not used.
+
+**Result in one sentence.** ettin-17m, trained on labels and teacher scores, reranking DenseOn's top 50 and blended with DenseOn, is a **success by the rules** (better than DenseOn, under 500 ms), **but we could not show that our training caused it**.
+
+**Held-out TRAIN** (`reports/v3_held_out.json`, student alone, top 20, nDCG@10; DenseOn has 0.576).
+
+| | Untrained | Labels | Teacher | Labels + teacher | Without the filter |
+|---|---|---|---|---|---|
+| MiniLM | 0.462 | 0.480 | 0.488 | **0.490** | 0.487 |
+| ettin-17m (seeds 0 / 1 / 2) | 0.490 | | | 0.508 / 0.508 / 0.508 | |
+
+- Labels + teacher won. It is better than labels only (+0.010, 95% interval +0.001 to +0.019), but its lead over teacher only (+0.002) may be chance.
+- The filter gives +0.003 (-0.002 to +0.008). That is no proof that it helps.
+- The three seeds differ by 0.0004, so the random order of training hardly matters. This says nothing about other questions.
+
+**Curves** (`reports/v3_curves.png`). Every run made all 1,250 steps. In two runs the patience ran out exactly at the last step, so nothing was cut off. The best steps lie between 628 and 1,250, and the weights of the best step were kept. After it, the held-out score fell by at most 0.003. That is no clear overfitting. The strongest hint is "labels only": its best step is in the middle, while the training loss went on falling. The teacher's scores seem to make training steadier, but this is one seed.
+
+**DEV** (`reports/v3_dev.md`, 500 questions).
+
+| System | nDCG@10 (95% CI) | Minus DenseOn (95% CI) |
+|---|---|---|
+| DenseOn | 0.569 (0.537 to 0.600) | |
+| ettin-17m trained, alone@20 | 0.505 (0.474 to 0.537) | -0.064 (-0.083 to -0.045) |
+| ettin-17m trained, blended@20 | 0.577 (0.545 to 0.609) | +0.008 (+0.001 to +0.016) |
+| ettin-17m untrained, blended@50 | 0.578 (0.546 to 0.610) | +0.009 (+0.002 to +0.017) |
+| **ettin-17m trained, blended@50** | **0.580 (0.548 to 0.611)** | **+0.011 (+0.003 to +0.019)** |
+| v2 quality | 0.602 (0.570 to 0.633) | +0.033 (+0.022 to +0.045) |
+
+**Latency** (`reports/v3_latency.json`, full system, 50 questions, plugged in): p95 is 206 ms for 20 documents and 379 ms for 50. DenseOn alone has 36 ms.
+
+**The success rules, as written before training.**
+
+| Rule | Met | Why |
+|---|---|---|
+| Success: better than DenseOn and p95 under 500 ms | **yes** | +0.011, adjusted p = 0.022; 379 ms |
+| Our training helped | no | +0.002 over untrained in the same form, adjusted p = 0.48 |
+| As good as v2 quality | no | -0.022, interval -0.032 to -0.012, must lie above -0.010 |
+| Stretch goal: better than v2 quality | no | it is significantly worse |
+
+The finalist keeps 33% of the teacher's gain (95% interval 12% to 55%).
+
+**How to read this honestly.**
+
+- The gain is small, and it costs about ten times DenseOn's latency.
+- Alone, every student is much worse than DenseOn. A small reranker helps only as a second opinion: the best weight for it is 0.2.
+- Training clearly improved the students when they work alone. After blending, almost nothing of that is left: the published Ettin model blended the same way is nearly as good. Ettin had probably been trained on FiQA before, so there was less to gain.
+- The success depends on depth 50. At depth 20 the adjusted p is 0.054, just above the limit. Depth 50 was allowed because it is significantly better than 20 (adjusted p = 0.042) and fast enough. Both are close to 0.05, so this is a weak success.
+- Before the latency was measured, we already knew that it would decide the result. The measuring script was committed before DEV was used and was run once.
+- DEV has been used for many choices since v1. Only a new, single TEST evaluation could confirm the result, and it needs its own plan.
+
+**Key formula.** Final score = 0.2 * z(ettin-17m) + 0.8 * z(DenseOn) over DenseOn's top 50. The DEV scores above are held out: each question uses a weight chosen without its own fold.
+
+**Pitfalls.**
+
+- Choosing the form and testing it share one Holm correction, and some tests depend on the choice. The code repeats the step until the choice and its own tests agree.
+- macOS starts maintenance jobs when the Mac is plugged in. The measurement waited until they were idle.
+- "Better than untrained" when working alone is not the same as "better in the final system". Always test the system that is really used.

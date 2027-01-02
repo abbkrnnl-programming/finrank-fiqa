@@ -5,6 +5,8 @@ scope was reduced, the teacher scores on TRAIN were known (`reports/v3_teacher_s
 trained and DEV was not used for v3. The first version is in the git history (commit `cbcdf67`). TEST is not used
 anywhere in v3. If a v3 system is frozen later, its single TEST evaluation needs its own plan and approval.
 
+**Carried out on 2027-01-02** without changes to the rules. Results: `v3_held_out.json`, `v3_dev.md` and `v3_latency.json`.
+
 **What changed**
 
 | | Before | Now |
