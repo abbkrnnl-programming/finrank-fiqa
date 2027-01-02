@@ -1,0 +1,40 @@
+{
+  "run": "ettin-17m_both_seed2",
+  "latency": {
+    "DenseOn": {
+      "queries": 50,
+      "p50_ms": 32.123208497068845,
+      "p95_ms": 35.543065232923254
+    },
+    "ettin-17m@20": {
+      "queries": 50,
+      "p50_ms": 173.1661669909954,
+      "p95_ms": 205.85578560712747
+    },
+    "ettin-17m@50": {
+      "queries": 50,
+      "p50_ms": 301.9533754995791,
+      "p95_ms": 378.618210607965
+    }
+  },
+  "measured": "from the question's text to the blended ranking, one question at a time",
+  "seed": 0,
+  "on_mains_power": true,
+  "load_average_before": [
+    2.705078125,
+    3.90673828125,
+    4.50732421875
+  ],
+  "load_average_after": [
+    2.9638671875,
+    3.81005859375,
+    4.4423828125
+  ],
+  "machine": {
+    "cpu": "Apple M2",
+    "macos": "27.3.1",
+    "device": "cpu"
+  },
+  "git_hash": "63ab5c67c111e603d9e8dfc40fbd548f9166e1cc",
+  "code_modified": false
+}
