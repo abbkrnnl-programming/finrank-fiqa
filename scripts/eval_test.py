@@ -9,24 +9,42 @@ Reranked systems use the Kaggle scores, because scoring all test queries on this
 take hours. Their latency is in reports/latency.json.
 
 With --v2 it evaluates the two systems frozen in reports/v2_final.json, by reports/v2_test_plan.md,
-also only once.
+also only once. With --v3 it evaluates the v3 finalist of reports/v3_final.json, by
+reports/v3_test_plan.md, also only once. There the reranker runs on this Mac.
 """
 
+import hashlib
 import json
 import subprocess
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from finrank.blend import blend
 from finrank.data import load_corpus, load_qrels, load_queries
-from finrank.evaluate import Qrels, Run, holm, per_query_scores, randomization_test
+from finrank.evaluate import (
+    Qrels,
+    Run,
+    bootstrap_ci,
+    holm,
+    per_query_scores,
+    randomization_test,
+    rank_documents,
+)
 from finrank.rerank import CONFIG, load_scores, rerank
 from finrank.rerank import SYSTEMS as RERANKED
 from finrank.rerank_v2 import TEST_ARTIFACT_DIR
 from finrank.rerank_v2 import load_scores as load_v2_scores
 from finrank.runs import ROOT, git_state, load_run, save_run
 from finrank.selection import BASELINE, SIGNIFICANCE
+from finrank.student_final import average, mean
+from finrank.student_import import ARTIFACT_DIR as STUDENTS
+from finrank.student_runs import score_rows
+from finrank.students import load_student
 from finrank.systems import BUILDERS, machine, summarize, timed_run
+
+if TYPE_CHECKING:
+    from sentence_transformers import CrossEncoder
 
 SYSTEMS = ("bm25_default", "bm25_tuned", BASELINE)
 FUSION = ("rrf", "convex")
@@ -143,6 +161,115 @@ def main_v2() -> None:
     print(json.dumps(result, indent=2))
 
 
+def load_v3_model(final: dict[str, Any], group: str, name: str) -> "CrossEncoder":
+    """The published model, with our weights if this run was trained."""
+    from safetensors.torch import load_file
+
+    model = load_student(final["model"])
+    if group == "trained":
+        path = STUDENTS / name / "weights.safetensors"
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest != final["trained"]["weights_sha256"][name]:
+            sys.exit(f"{name}: these are not the frozen weights.")
+        model.load_state_dict(load_file(path))
+    return model.eval()
+
+
+def rank_v3(
+    final: dict[str, Any], first_stage: Run, queries: dict[str, str], corpus: dict[str, str]
+) -> dict[str, list[Run]]:
+    """Score DenseOn's top documents with every model and blend. Loads no labels."""
+    depth = final["depth"]
+    rows = {q: rank_documents(first_stage[q])[:depth] for q in queries}
+    data = {"queries": queries, "corpus": corpus}
+    runs: dict[str, list[Run]] = {}
+    for group in ("trained", "untrained"):
+        runs[group] = []
+        for name in final[group]["runs"]:
+            scores = score_rows(load_v3_model(final, group, name), data, rows)
+            run = {
+                q: blend(
+                    first_stage[q],
+                    dict(zip(docs, row.tolist(), strict=True)),
+                    depth,
+                    final[group]["weight"],
+                )
+                for (q, docs), row in zip(rows.items(), scores, strict=True)
+            }
+            runs[group].append(run)
+            print("scored", name, flush=True)
+    return runs
+
+
+def compare_v3(
+    runs: dict[str, list[Run]], qrels: Qrels
+) -> tuple[dict[str, Any], dict[str, dict[str, object]]]:
+    """Scores and the four tests of reports/v3_test_plan.md. Several seeds are averaged."""
+    per_seed = {
+        name: [per_query_scores(run, qrels) for run in group] for name, group in runs.items()
+    }
+    metrics = ("ndcg@10", "mrr@10")
+    scores = {
+        n: {m: average([s[m] for s in rows]) for m in metrics} for n, rows in per_seed.items()
+    }
+    systems = {
+        name: {
+            "metrics": {m: mean(values[m]) for m in metrics},
+            "ci95": {m: bootstrap_ci(values[m]) for m in metrics},
+            "ndcg@10_per_seed": [mean(s["ndcg@10"]) for s in per_seed[name]],
+        }
+        for name, values in scores.items()
+    }
+    rows = {}
+    for other in ("denseon", "untrained"):
+        for m in metrics:
+            difference = {q: scores["trained"][m][q] - scores[other][m][q] for q in qrels}
+            rows[f"trained vs {other} {m}"] = paired(scores["trained"][m], scores[other][m]) | {
+                "ci95": bootstrap_ci(difference)
+            }
+    return systems, add_holm(rows)
+
+
+def main_v3() -> None:
+    reports = ROOT / "reports"
+    result_path = reports / "v3_test_comparison.json"
+    if result_path.exists():
+        sys.exit("The v3 finalist has already been evaluated on TEST.")
+    for name in ("v3_final.json", "v3_test_plan.md"):
+        require_committed(reports / name)
+    state = git_state()
+    if state["code_modified"]:
+        sys.exit("Commit the code first, so the results belong to a known version.")
+    final = json.loads((reports / "v3_final.json").read_text())
+    first_stage = load_run(ROOT / "runs" / f"{final['first_stage']}_test.trec")
+    runs = rank_v3(final, first_stage, load_queries("test"), load_corpus())
+    for group, group_runs in runs.items():
+        for name, run in zip(final[group]["runs"], group_runs, strict=True):
+            config = {
+                "split": "test",
+                "model": name,
+                "first_stage": final["first_stage"],
+                "depth": final["depth"],
+                "weight": final[group]["weight"],
+            }
+            save_run(f"{name}+denseon@{final['depth']}_test", run, config, None, {})
+
+    # Labels are loaded only after every ranking is final.
+    qrels = load_qrels("test")
+    if first_stage.keys() != qrels.keys():
+        sys.exit("The run and the labels do not have the same queries.")
+    systems, comparisons = compare_v3(runs | {"denseon": [first_stage]}, qrels)
+    result = {
+        "plan": "v3_test_plan.md",
+        "queries": len(qrels),
+        "systems": systems,
+        "comparisons": comparisons,
+        "machine": machine(),
+    } | state
+    result_path.write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps(result, indent=2))
+
+
 def main() -> None:
     comparison = ROOT / "reports" / "test_comparison.json"
     if comparison.exists():
@@ -208,4 +335,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main_v2() if sys.argv[1:] == ["--v2"] else main()
+    {"--v2": main_v2, "--v3": main_v3}.get("".join(sys.argv[1:]), main)()

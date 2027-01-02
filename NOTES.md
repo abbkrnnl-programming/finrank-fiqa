@@ -686,3 +686,33 @@ The finalist keeps 33% of the teacher's gain (95% interval 12% to 55%).
 - "Better than untrained" when working alone is not the same as "better in the final system". Always test the system that is really used.
 
 **In the README.** The v3 section is marked "DEV results, TEST not run yet", so nobody compares it with the v1 and v2 TEST tables. `scripts/build_readme.py` fills its two tables from `v3_held_out.json`, `v3_dev.json` and `v3_latency.json`. The section also says what did not work: training gave no significant gain after blending.
+
+## 19. v3, part 6: the TEST evaluation, and the end of v3
+
+**What was done.** The finalist, its blend weights and the checksums of its weights were frozen in `reports/v3_final.json`. The plan (`reports/v3_test_plan.md`) was committed and pushed before the run. `scripts/eval_test.py --v3` then scored the 648 TEST questions once on this Mac. It saves every ranking before it loads a label and refuses to run again.
+
+**Result** (`reports/v3_test_comparison.json`).
+
+| System | nDCG@10 on TEST (95% CI) |
+|---|---|
+| DenseOn alone | 0.539 (0.511 to 0.566) |
+| ettin-17m untrained, blended | 0.542 (0.514 to 0.569) |
+| **ettin-17m trained, blended** | **0.547 (0.519 to 0.574)** |
+| v2 quality, from its own report | 0.581 (0.554 to 0.608) |
+
+| Planned test | Difference (95% CI) | p (Holm, 4) |
+|---|---|---|
+| trained against DenseOn, nDCG@10 | +0.008 (+0.002 to +0.014) | 0.017 |
+| trained against DenseOn, MRR@10 | +0.010 (+0.002 to +0.018) | 0.043 |
+| trained against untrained, nDCG@10 | +0.005 (+0.001 to +0.009) | 0.043 |
+| trained against untrained, MRR@10 | +0.007 (+0.000 to +0.014) | 0.043 |
+
+**What it means.**
+
+- The gain over DenseOn was confirmed on new questions. It is real but small.
+- On DEV, training gave no significant gain after blending (+0.002, p = 0.48). On TEST it did (+0.005, p = 0.043). These do not contradict each other: "not significant" never meant "no effect", and both results fit a very small gain. Both must be reported. Showing only the better one would be cherry-picking.
+- **Hypothesis, not tested:** little of the training is left after blending because the teacher already contained DenseOn (0.4 of its score). The student partly learned DenseOn's opinion, which the blend adds anyway. A test would be a student trained on Qwen's scores alone. We did not do it.
+
+**Decision.** DenseOn alone is the live system: +0.008 is not worth about ten times the latency (p95 379 ms against 36 ms). Statistically significant is not the same as useful.
+
+**Pitfall.** The Mac went to sleep with its lid closed during the run. The run continued when it woke up. `caffeinate -i` does not prevent sleep when the lid is closed.
