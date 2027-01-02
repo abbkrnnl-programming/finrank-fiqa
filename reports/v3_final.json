@@ -1,0 +1,29 @@
+{
+  "split": "dev",
+  "model": "ettin-17m",
+  "first_stage": "denseon",
+  "depth": 50,
+  "trained": {
+    "runs": [
+      "ettin-17m_both_seed0",
+      "ettin-17m_both_seed1",
+      "ettin-17m_both_seed2"
+    ],
+    "weight": 0.2,
+    "weights_sha256": {
+      "ettin-17m_both_seed0": "4f2adefaf6bc946d2760495a3242a2d162d8b8042efad682df68003af69fed50",
+      "ettin-17m_both_seed1": "88da8cc0a100eb9d3b4b9f29f05e936bd18195c0d5e68a6f6f2e3be12d5a5df9",
+      "ettin-17m_both_seed2": "d883fc07cc6b2eb1928387c4552ec9ea3220b7edfbad8bda2fe90e4f073ccf74"
+    }
+  },
+  "untrained": {
+    "runs": [
+      "ettin-17m_untrained"
+    ],
+    "weight": 0.25,
+    "weights_sha256": {}
+  },
+  "weight_is_for": "the reranker; DenseOn gets the rest",
+  "weights_from": "best on all DEV queries, reports/v3_dev.json",
+  "test_plan": "v3_test_plan.md"
+}
