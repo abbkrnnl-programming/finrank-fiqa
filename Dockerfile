@@ -17,6 +17,9 @@ COPY src ./src
 
 RUN useradd --no-create-home service
 USER service
+# In Docker on an Apple M2, 2 threads answer a DenseOn search fastest: the default, one per CPU, also
+# uses the slow cores. The reranker is faster with 4. Change it with: docker run -e OMP_NUM_THREADS=4
+ENV OMP_NUM_THREADS=2
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=60s \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]

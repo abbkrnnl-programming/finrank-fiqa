@@ -10,6 +10,7 @@ import http.client
 import json
 import os
 import random
+import subprocess
 import sys
 import threading
 import time
@@ -72,10 +73,23 @@ def measure(address: str, questions: list[str], users: int, rerank: bool, second
     }
 
 
+def container_facts(name: str) -> dict[str, str]:
+    """Memory after the test, and the number of threads."""
+
+    def docker(*command: str) -> str:
+        return subprocess.check_output(["docker", *command], text=True).strip()
+
+    return {
+        "memory": docker("stats", "--no-stream", "--format", "{{.MemUsage}}", name).split(" /")[0],
+        "threads": docker("exec", name, "printenv", "OMP_NUM_THREADS"),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8000")
     parser.add_argument("--where", default="uvicorn on this Mac", help="how the service runs")
+    parser.add_argument("--container", help="Docker container, to save its settings and memory")
     args = parser.parse_args()
     if not on_mains_power():
         sys.exit("Plug the Mac in first.")
@@ -97,6 +111,7 @@ def main() -> None:
         raise SystemExit(f"{len(failures)} users failed: {failures[0].exc_value}")
     report = {
         "service": args.where,
+        "container": container_facts(args.container) if args.container else None,
         "results": results,
         "seconds_per_level": SECONDS,
         "on_mains_power": on_mains_power(),
